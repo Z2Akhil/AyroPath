@@ -156,7 +156,6 @@ export class ThyrocareCartService {
     }
 
     const thyrocareData = thyrocareResult.data;
-    const thyrocarePayable = parseFloat(thyrocareData.payable || '0');
     const thyrocareMargin = parseFloat(thyrocareData.margin || '0');
 
     // Sent Total (The basis on which Thyrocare calculates margin)
@@ -198,7 +197,7 @@ export class ThyrocareCartService {
     const targetTotalPerBen = thyrocareProductCost / benCount;
     const adjustmentRatio = ourTotalSelling > 0 ? targetTotalPerBen / ourTotalSelling : 1;
 
-    let adjustedItems = cartItems.map(item => {
+    const adjustedItems = cartItems.map(item => {
       let newSellingPrice = Math.round(item.sellingPrice * adjustmentRatio);
 
       if (newSellingPrice > item.originalPrice) {
@@ -213,7 +212,7 @@ export class ThyrocareCartService {
       };
     });
 
-    let currentTotal = adjustedItems.reduce((sum, item) => sum + (item.sellingPrice * item.quantity), 0);
+    const currentTotal = adjustedItems.reduce((sum, item) => sum + (item.sellingPrice * item.quantity), 0);
     let diff = Math.round(targetTotalPerBen - currentTotal);
 
     if (diff !== 0) {

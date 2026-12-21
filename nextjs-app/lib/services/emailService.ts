@@ -1,3 +1,4 @@
+import type { RequestError } from '@/types/errors';
 import fs from 'fs/promises';
 import path from 'path';
 import { Resend } from 'resend';
@@ -48,7 +49,8 @@ class EmailService {
       if (error) throw error;
       console.log(`[Email/Resend] Sent to ${to}: ${data?.id}`);
       return { success: true, messageId: data?.id };
-    } catch (resendErr: any) {
+    } catch (cause: unknown) {
+      const resendErr = cause as RequestError;
       const isRateLimit = resendErr?.statusCode === 429 || /rate.?limit|too many/i.test(resendErr?.message ?? '');
       if (isRateLimit && attempt < 3) {
         await new Promise(r => setTimeout(r, 300 * attempt));
@@ -59,7 +61,8 @@ class EmailService {
         const r = await getSmtpTransporter().sendMail({ from: FROM, to, subject, html });
         console.log(`[Email/SMTP] Sent to ${to}: ${r.messageId}`);
         return { success: true, messageId: r.messageId };
-      } catch (smtpErr: any) {
+      } catch (cause: unknown) {
+        const smtpErr = cause as Error;
         console.error(`[Email/SMTP] Also failed to ${to}:`, smtpErr);
         return { success: false, error: smtpErr.message };
       }
@@ -80,11 +83,13 @@ class EmailService {
       const templateName = emailType === 'promotional' ? 'notification-promotional' : 'notification-informational';
       const html = this.renderTemplate(templateName, { ...variables, subject, content });
       return await this.sendEmail(email, subject, html, `${subject}\n\n${content}`);
-    } catch (err: any) {
+    } catch (cause: unknown) {
+      const err = cause as Error;
       console.error('[Email] Notification failed:', err);
       return { success: false, error: err.message };
     }
   }
 }
 
-export default new EmailService();
+const emailService = new EmailService();
+export default emailService;

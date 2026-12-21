@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { RefreshCw, LayoutGrid, List, Package as PackageIcon } from 'lucide-react';
+import type { RequestError } from '@/types/errors';
+import { useLoad } from '@/hooks/useLoad';
+import React, { useState, useCallback } from 'react';
+import { RefreshCw } from 'lucide-react';
 import AdminTable, { AdminProduct } from './AdminTable';
 import { adminProductApi } from '@/lib/api/adminProductApi';
 
@@ -31,7 +33,8 @@ const ProductCatalog: React.FC<ProductCatalogProps> = ({ type, title, icon }) =>
             } else {
                 setError(response.error || 'Failed to fetch products');
             }
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as RequestError;
             setError(err.error || 'An unexpected error occurred');
         } finally {
             setLoading(false);
@@ -39,9 +42,7 @@ const ProductCatalog: React.FC<ProductCatalogProps> = ({ type, title, icon }) =>
         }
     }, [type]);
 
-    useEffect(() => {
-        fetchProducts();
-    }, [fetchProducts]);
+    useLoad(fetchProducts);
 
     return (
         <div className="flex flex-col gap-6 p-6 max-w-7xl mx-auto">

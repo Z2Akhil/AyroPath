@@ -9,7 +9,7 @@ export interface ISMSHistory extends Document {
     purpose: 'verification' | 'forgot_password' | 'notification' | 'alert' | 'marketing';
     status: 'pending' | 'sent' | 'delivered' | 'failed' | 'unknown';
     requestId?: string;
-    apiResponse?: any;
+    apiResponse?: unknown;
     errorMessage?: string;
     cost: number;
     provider: string;
@@ -22,9 +22,9 @@ export interface ISMSHistory extends Document {
 
 interface SMSHistoryModel extends Model<ISMSHistory> {
     createRecord(data: Partial<ISMSHistory>): Promise<ISMSHistory>;
-    updateStatus(requestId: string, status: string, apiResponse?: any, errorMessage?: string): Promise<ISMSHistory | null>;
-    getStatistics(startDate?: string | null, endDate?: string | null): Promise<any>;
-    getPaginatedHistory(page: number, limit: number, filters: any): Promise<any>;
+    updateStatus(requestId: string, status: string, apiResponse?: unknown, errorMessage?: string): Promise<ISMSHistory | null>;
+    getStatistics(startDate?: string | null, endDate?: string | null): Promise<{ totalSMS: number; totalCost: number }>;
+    getPaginatedHistory(page: number, limit: number, filters: Record<string, string | undefined>): Promise<{ records: ISMSHistory[]; pagination: { totalCount: number } }>;
 }
 
 const smsHistorySchema = new Schema<ISMSHistory, SMSHistoryModel>({
@@ -126,11 +126,11 @@ smsHistorySchema.statics.createRecord = async function (data: Partial<ISMSHistor
 smsHistorySchema.statics.updateStatus = async function (
     requestId: string,
     status: string,
-    apiResponse: any = null,
+    apiResponse: unknown = null,
     errorMessage: string | null = null
 ) {
     try {
-        const updateData: any = {
+        const updateData: Record<string, unknown> = {
             status,
             updatedAt: new Date(),
         };
@@ -161,7 +161,7 @@ smsHistorySchema.statics.getStatistics = async function (
     endDate: string | null = null
 ) {
     try {
-        const matchStage: any = {};
+        const matchStage: Record<string, unknown> & { sentAt?: Record<string, Date> } = {};
 
         if (startDate || endDate) {
             matchStage.sentAt = {};
@@ -213,13 +213,13 @@ smsHistorySchema.statics.getStatistics = async function (
 smsHistorySchema.statics.getPaginatedHistory = async function (
     page: number = 1,
     limit: number = 10,
-    filters: any = {}
+    filters: Record<string, string | undefined> = {}
 ) {
     try {
         const skip = (page - 1) * limit;
 
         // Build filter query
-        const query: any = {};
+        const query: Record<string, unknown> & { sentAt?: Record<string, Date> } = {};
 
         if (filters.mobileNumber) {
             query.mobileNumber = { $regex: filters.mobileNumber, $options: 'i' };

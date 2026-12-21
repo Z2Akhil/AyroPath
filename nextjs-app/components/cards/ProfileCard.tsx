@@ -1,5 +1,7 @@
 "use client";
 
+import type { Product } from '@/types';
+import NextImage from 'next/image';
 import Link from "next/link";
 import { getProductDisplayPrice, getImageUrl } from "@/lib/productUtils";
 import { slugify } from "@/lib/slugify";
@@ -8,7 +10,7 @@ import AddToCartWithValidation from "./AddToCartWithValidation";
 import ImagePreviewModal from "../common/ImagePreviewModal";
 
 interface ProfileCardProps {
-  pkg: any;
+  pkg: Product;
 }
 
 const ProfileCard: React.FC<ProfileCardProps> = ({ pkg }) => {
@@ -31,7 +33,7 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ pkg }) => {
 
         {/* Image */}
         <div className="relative h-40 sm:h-44 shrink-0 overflow-hidden">
-          <img
+          <NextImage unoptimized width={480} height={320}
             src={imgSrc}
             alt={`Image of '${name}' package details - ${category ? category + ' ' : ''}Health Checkup at Ayropath`}
             loading="lazy"

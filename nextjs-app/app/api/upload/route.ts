@@ -80,7 +80,8 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json({ success: true, data: result });
-  } catch (err: any) {
+  } catch (cause: unknown) {
+    const err = cause as Error;
     console.error('[Upload] Cloudinary error:', err);
     return NextResponse.json(
       { success: false, message: err.message || 'Upload failed' },

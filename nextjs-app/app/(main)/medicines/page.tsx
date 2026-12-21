@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { Suspense, useState, useEffect, useCallback } from 'react';
+import { useLoad } from '@/hooks/useLoad';
+import React, { Suspense, useState, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { SlidersHorizontal, Pill, ChevronLeft, ChevronRight, Package } from 'lucide-react';
 import medicineApi from '@/lib/api/medicineApi';
@@ -45,7 +46,6 @@ function MedicinesContent() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
   const [search, setSearch] = useState(searchParams.get('search') ?? '');
   const [showFilterDrawer, setShowFilterDrawer] = useState(false);
@@ -59,7 +59,7 @@ function MedicinesContent() {
         search: search || undefined,
         category: filters.category || undefined,
         type: filters.type || undefined,
-        rxOnly: filters.rxOnly !== '' ? (filters.rxOnly as any) : undefined,
+        rxOnly: filters.rxOnly !== '' ? filters.rxOnly : undefined,
         inStock: filters.inStock || undefined,
         hasDiscount: filters.hasDiscount || undefined,
         minPrice: filters.minPrice ? parseFloat(filters.minPrice) : undefined,
@@ -67,7 +67,6 @@ function MedicinesContent() {
       });
       setMedicines(res.data);
       setTotalPages(res.pagination.totalPages);
-      setTotal(res.pagination.total);
     } catch {
       setMedicines([]);
     } finally {
@@ -75,19 +74,17 @@ function MedicinesContent() {
     }
   }, [page, search, filters]);
 
-  useEffect(() => { fetchMedicines(); }, [fetchMedicines]);
-
-  // Reset page when filters or search change
-  useEffect(() => { setPage(1); }, [search, filters]);
+  useLoad(fetchMedicines);
 
   const handleSearch = (q: string) => {
     setSearch(q);
+    setPage(1);
     if (q) router.replace(`/medicines?search=${encodeURIComponent(q)}`, { scroll: false });
     else router.replace('/medicines', { scroll: false });
   };
 
-  const handleFiltersChange = (f: FilterState) => setFilters(f);
-  const handleFiltersReset  = () => setFilters(INITIAL_FILTERS);
+  const handleFiltersChange = (f: FilterState) => { setFilters(f); setPage(1); };
+  const handleFiltersReset  = () => { setFilters(INITIAL_FILTERS); setPage(1); };
 
   return (
     <div className="min-h-screen bg-gray-50/50">

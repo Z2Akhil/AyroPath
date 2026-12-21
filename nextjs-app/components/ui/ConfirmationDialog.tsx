@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useHydrated } from '@/hooks/useHydrated';
+import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, AlertTriangle, Info, HelpCircle } from 'lucide-react';
 
@@ -27,11 +28,8 @@ const ConfirmationDialog = ({
     type = "warning",
     isLoading = false
 }: ConfirmationDialogProps) => {
-    const [mounted, setMounted] = useState(false);
+    const mounted = useHydrated();
 
-    useEffect(() => {
-        setMounted(true);
-    }, []);
 
     useEffect(() => {
         if (isOpen) {
@@ -61,18 +59,6 @@ const ConfirmationDialog = ({
         }
     };
 
-    const getButtonStyles = () => {
-        switch (type) {
-            case 'warning':
-                return "bg-yellow-600 hover:bg-yellow-700 focus:ring-yellow-500";
-            case 'danger':
-                return "bg-red-600 hover:bg-red-700 focus:ring-red-500";
-            case 'info':
-                return "bg-blue-600 hover:bg-blue-700 focus:ring-blue-500";
-            default:
-                return "bg-gray-600 hover:bg-gray-700 focus:ring-gray-500";
-        }
-    };
 
     return createPortal(
         <div

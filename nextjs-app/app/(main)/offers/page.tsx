@@ -1,3 +1,4 @@
+import type { CatalogRecord } from '@/types';
 import { Metadata } from 'next';
 import connectToDatabase from '@/lib/db/mongoose';
 import Offer from '@/lib/models/Offer';
@@ -42,7 +43,7 @@ export default async function OffersPage({ limit, showHeader, mobileScroll }: Of
     const isHomeWidget = !!limit;
     const SELECT = 'name type code customPricing customImage thyrocareData.rate thyrocareData.testCount thyrocareData.fasting thyrocareData.category thyrocareData.childs imageLocation thyrocareData.imageLocation imageMaster thyrocareData.imageMaster isFeatured featuredOrder';
 
-    let offerDocs: any[];
+    let offerDocs: CatalogRecord[];
     const totalCount = await Offer.countDocuments({ isActive: true });
 
     if (isHomeWidget) {
@@ -58,7 +59,7 @@ export default async function OffersPage({ limit, showHeader, mobileScroll }: Of
             .select(SELECT).sort({ name: 1 }).limit(fetchLimit).lean();
     }
 
-    const initialData = offerDocs.map((o: any) => ({
+    const initialData = offerDocs.map((o) => ({
         code: o.code,
         name: o.name,
         type: o.type,
@@ -102,7 +103,7 @@ export default async function OffersPage({ limit, showHeader, mobileScroll }: Of
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }}
             />
-            <OffersPageClient initialData={initialData as any} initialTotal={totalCount} limit={limit} showHeader={showHeader} mobileScroll={mobileScroll} />
+            <OffersPageClient initialData={initialData} initialTotal={totalCount} limit={limit} showHeader={showHeader} mobileScroll={mobileScroll} />
         </>
     );
 }

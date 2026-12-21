@@ -2,13 +2,11 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import NextImage from 'next/image';
+import { useLoad } from '@/hooks/useLoad';
+import React, { useState, useCallback } from 'react';
 import Link from 'next/link';
-import {
-  Plus, Search, Stethoscope, Edit2, Trash2, Eye, EyeOff,
-  ShieldCheck, Star, Wifi, WifiOff, ChevronLeft, ChevronRight,
-  Video, Phone, Loader2, AlertCircle, User,
-} from 'lucide-react';
+import { Plus, Search, Stethoscope, Edit2, Trash2, Eye, EyeOff, ShieldCheck, Star, Wifi, WifiOff, ChevronLeft, ChevronRight, Video, Phone, Loader2, AlertCircle } from 'lucide-react';
 import adminDoctorApi from '@/lib/api/adminDoctorApi';
 import { useToast } from '@/providers/ToastProvider';
 import { Doctor } from '@/types/doctor';
@@ -56,10 +54,10 @@ export default function DoctorsListPage() {
     }
   }, [page, search, filterPublished]);
 
-  useEffect(() => { fetchDoctors(); }, [fetchDoctors]);
+  useLoad(fetchDoctors);
 
   // Reset page on filter change
-  useEffect(() => { setPage(1); }, [search, filterPublished]);
+
 
   const handleDelete = async (id: string, name: string) => {
     if (!confirm(`Delete "${name}"? This action cannot be undone.`)) return;
@@ -118,14 +116,14 @@ export default function DoctorsListPage() {
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             placeholder="Search by name or specialization..."
             className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm text-gray-900 placeholder-gray-400 outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all"
           />
         </div>
         <select
           value={filterPublished}
-          onChange={(e) => setFilterPublished(e.target.value as any)}
+          onChange={(e) => { setFilterPublished(e.target.value as typeof filterPublished); setPage(1); }}
           className="px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm text-gray-700 outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all"
         >
           <option value="">All Status</option>
@@ -191,7 +189,7 @@ export default function DoctorsListPage() {
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-teal-100 to-teal-200 flex items-center justify-center flex-shrink-0 overflow-hidden">
                           {doc.profilePhoto?.url ? (
-                            <img src={doc.profilePhoto.url} alt={doc.name} className="w-full h-full object-cover" />
+                            <NextImage unoptimized width={128} height={128} loading="eager" src={doc.profilePhoto.url} alt={doc.name} className="w-full h-full object-cover" />
                           ) : (
                             <span className="text-sm font-bold text-teal-600">
                               {doc.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}

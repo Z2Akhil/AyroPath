@@ -33,7 +33,7 @@ export interface AdminDocument extends Document {
 }
 
 interface IAdminModel extends Model<AdminDocument> {
-    findOrCreateFromThyroCare(thyrocareData: any, username: string): Promise<AdminDocument>;
+    findOrCreateFromThyroCare(thyrocareData: Record<string, unknown>, username: string): Promise<AdminDocument>;
     findByUsername(username: string): Promise<AdminDocument | null>;
 }
 

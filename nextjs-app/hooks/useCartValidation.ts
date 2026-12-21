@@ -1,3 +1,5 @@
+import type { Product } from '@/types';
+import type { CartItem } from '@/lib/api/cartApi';
 import { useState } from 'react';
 import CartApi from '@/lib/api/cartApi';
 import { useToast } from '@/providers/ToastProvider';
@@ -9,9 +11,9 @@ export interface ValidationDialogConfig {
     type: 'warning' | 'info' | 'success' | 'error';
     confirmText: string;
     cancelText: string;
-    onConfirm: (() => Promise<any>) | null;
+    onConfirm: (() => Promise<{ success: boolean }>) | null;
     onCancel: (() => void) | null;
-    data: any;
+    data: unknown;
 }
 
 export const useCartValidation = () => {
@@ -41,24 +43,24 @@ export const useCartValidation = () => {
         setValidationDialog(prev => ({ ...prev, isOpen: false }));
     };
 
-    const checkForExistingOffer = (cartItems: any[], newProduct: any) => {
+    const checkForExistingOffer = (cartItems: CartItem[], newProduct: Product) => {
         if (newProduct.type === 'OFFER') {
             const existingOffer = cartItems.find(item => item.productType === 'OFFER');
             if (existingOffer && existingOffer.productCode !== newProduct.code) {
                 return {
-                    hasExistingOffer: true,
+                    hasExistingOffer: true as const,
                     existingOffer: existingOffer
                 };
             }
         }
-        return { hasExistingOffer: false };
+        return { hasExistingOffer: false as const };
     };
 
-    const checkForDuplicateTests = (cartItems: any[], newProduct: any) => {
+    const checkForDuplicateTests = (cartItems: CartItem[], newProduct: Product) => {
         if (newProduct.type === 'TEST') {
             for (const cartItem of cartItems) {
                 if (cartItem.productType === 'PROFILE' || cartItem.productType === 'OFFER') {
-                    const isIncluded = cartItem.childs?.some((child: any) =>
+                    const isIncluded = cartItem.childs?.some((child) =>
                         child.code === newProduct.code || child.id === newProduct.code
                     );
 
@@ -81,11 +83,11 @@ export const useCartValidation = () => {
         }
 
         if (newProduct.type === 'PROFILE' || newProduct.type === 'OFFER') {
-            const duplicateTests: any[] = [];
+            const duplicateTests: { testCode: string; testName?: string; profileOfferCode: string; profileOfferName: string; profileOfferType: string }[] = [];
 
             for (const cartItem of cartItems) {
                 if (cartItem.productType === 'TEST') {
-                    const isIncluded = newProduct.childs?.some((child: any) =>
+                    const isIncluded = newProduct.childs?.some((child) =>
                         child.code === cartItem.productCode || child.id === cartItem.productCode
                     );
 
@@ -143,7 +145,7 @@ export const useCartValidation = () => {
             };
 
             const cartItems = cartResponse.cart?.items || [];
-            
+
             // Check for existing offer restriction
             const offerValidation = checkForExistingOffer(cartItems, newProduct);
             if (offerValidation.hasExistingOffer) {
@@ -158,14 +160,14 @@ export const useCartValidation = () => {
                         try {
                             // Remove existing offer
                             await CartApi.removeFromCart(existingOffer.productCode, 'OFFER', guestSessionId);
-                            
+
                             // Check for duplicates in the new product before adding
                             const validationResult = checkForDuplicateTests(cartItems.filter(i => i.productCode !== existingOffer.productCode), newProduct);
-                            
+
                             if (validationResult.hasDuplicates && validationResult.action === 'remove') {
                                 const duplicateTests = validationResult.details?.duplicateTests || [];
-                                const testCodes = duplicateTests.map((t: any) => t.testCode);
-                                
+                                const testCodes = duplicateTests.map((t) => t.testCode);
+
                                 const confirmResponse = await CartApi.addToCartWithConfirmation(
                                     productCode,
                                     productType,
@@ -187,11 +189,12 @@ export const useCartValidation = () => {
                                     return { success: true, cart: addResponse.cart };
                                 }
                             }
-                            
+
                             showError('Failed to add new offer');
                             closeValidationDialog();
                             return { success: false, error: 'Failed to add item to cart' };
-                        } catch (err: any) {
+                        } catch (cause: unknown) {
+                            const err = cause as Error;
                             console.error('Error replacing offer:', err);
                             showError('Failed to replace offer');
                             closeValidationDialog();
@@ -229,7 +232,7 @@ export const useCartValidation = () => {
                 }
                 else if (validationResult.action === 'remove') {
                     const duplicateTests = validationResult.details?.duplicateTests || [];
-                    const testCodes = duplicateTests.map((t: any) => t.testCode);
+                    const testCodes = duplicateTests.map((t) => t.testCode);
                     try {
                         const confirmResponse = await CartApi.addToCartWithConfirmation(
                             productCode,
@@ -245,7 +248,8 @@ export const useCartValidation = () => {
                             showError('Failed to add item to cart');
                             return { success: false, error: 'Failed to add item to cart' };
                         }
-                    } catch (err: any) {
+                    } catch (cause: unknown) {
+                        const err = cause as Error;
                         showError('Failed to add item to cart');
                         return { success: false, error: err.message };
                     }
@@ -267,7 +271,8 @@ export const useCartValidation = () => {
                 return { success: false, error: addResponse.message };
             }
 
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as Error;
             console.error('Error in addToCartWithValidation:', error);
             showError(error.message || 'Failed to add item to cart');
             return { success: false, error: error.message };

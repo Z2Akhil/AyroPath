@@ -43,7 +43,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orde
     }
 
     return NextResponse.json({ success: true, order });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('[Admin] Medicine order GET error:', err);
     return NextResponse.json({ success: false, error: 'Failed to fetch order' }, { status: 500 });
   }
@@ -73,53 +73,53 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ or
 
     if (status) {
       order.status = status;
-      if (status === 'delivered' && !order.deliveredAt) (order as any).deliveredAt = new Date();
-      if (status === 'cancelled' && !order.cancelledAt) (order as any).cancelledAt = new Date();
+      if (status === 'delivered' && !order.deliveredAt) order.deliveredAt = new Date();
+      if (status === 'cancelled' && !order.cancelledAt) order.cancelledAt = new Date();
     }
     if (notes !== undefined) order.notes = notes;
     if (cancellationReason !== undefined) order.cancellationReason = cancellationReason;
     if (status === 'cancelled' && !order.cancellationReason) order.cancellationReason = 'Cancelled by admin';
 
-    if (awb !== undefined && awb !== (order as any).awb) {
-      (order as any).awb = awb;
-      (order as any).courierPartner = 'delhivery';
-      (order as any).trackingUrl = awb ? `https://www.delhivery.com/track/package/${awb}` : '';
+    if (awb !== undefined && awb !== order.awb) {
+      order.awb = awb;
+      order.courierPartner = 'delhivery';
+      order.trackingUrl = awb ? `https://www.delhivery.com/track/package/${awb}` : '';
 
       if (awb) {
         const tracking = await trackShipment(awb);
         if (tracking) {
-          (order as any).courierStatus = tracking.latestStatus;
-          (order as any).courierStatusHistory = tracking.events;
-          (order as any).courierStatusUpdatedAt = new Date();
+          order.courierStatus = tracking.latestStatus;
+          order.courierStatusHistory = tracking.events;
+          order.courierStatusUpdatedAt = new Date();
           if (tracking.latestStatus.toLowerCase().includes('delivered') && order.status !== 'delivered') {
             order.status = 'delivered';
-            (order as any).deliveredAt = new Date();
+            order.deliveredAt = new Date();
           }
         }
       }
     }
 
     // Use raw collection update to bypass Mongoose schema validation on cached model
-    const $set: Record<string, any> = {};
+    const $set: Record<string, unknown> = {};
     if (status) {
       $set.status = order.status;
-      if ((order as any).deliveredAt) $set.deliveredAt = (order as any).deliveredAt;
-      if ((order as any).cancelledAt) $set.cancelledAt = (order as any).cancelledAt;
+      if (order.deliveredAt) $set.deliveredAt = order.deliveredAt;
+      if (order.cancelledAt) $set.cancelledAt = order.cancelledAt;
     }
     if (notes !== undefined)              $set.notes = order.notes;
     if (cancellationReason !== undefined) $set.cancellationReason = order.cancellationReason;
     if (awb !== undefined) {
-      $set.awb             = (order as any).awb;
-      $set.courierPartner  = (order as any).courierPartner;
-      $set.trackingUrl     = (order as any).trackingUrl;
-      if ((order as any).courierStatus)        $set.courierStatus        = (order as any).courierStatus;
-      if ((order as any).courierStatusHistory) $set.courierStatusHistory = (order as any).courierStatusHistory;
-      if ((order as any).courierStatusUpdatedAt) $set.courierStatusUpdatedAt = (order as any).courierStatusUpdatedAt;
+      $set.awb             = order.awb;
+      $set.courierPartner  = order.courierPartner;
+      $set.trackingUrl     = order.trackingUrl;
+      if (order.courierStatus)        $set.courierStatus        = order.courierStatus;
+      if (order.courierStatusHistory) $set.courierStatusHistory = order.courierStatusHistory;
+      if (order.courierStatusUpdatedAt) $set.courierStatusUpdatedAt = order.courierStatusUpdatedAt;
     }
     await MedicineOrder.collection.updateOne({ _id: order._id }, { $set });
-    await order.populate('userId', 'firstName lastName mobileNumber email');
+    const populated = await order.populate<{ userId: { email?: string } }>('userId', 'firstName lastName mobileNumber email');
 
-    const toEmail: string = order.shippingAddress?.email || (order.userId as any)?.email || '';
+    const toEmail: string = order.shippingAddress?.email || populated.userId?.email || '';
     if (status === 'confirmed') sendMedicineConfirmedEmail(order, toEmail).catch(console.error);
     if (status === 'shipped')   sendMedicineShippedEmail(order, toEmail).catch(console.error);
     if (status === 'delivered') sendMedicineDeliveredEmail(order, toEmail).catch(console.error);
@@ -128,10 +128,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ or
       sendMedicineCancelledEmail(order, toEmail).catch(console.error);
 
       // If a Delhivery shipment was already created, cancel it too
-      if ((order as any).awb) {
-        const cancelRes = await cancelShipment((order as any).awb);
+      if (order.awb) {
+        const cancelRes = await cancelShipment(order.awb);
         if (!cancelRes.success) {
-          console.warn(`[Ship] Delhivery cancel failed for AWB ${(order as any).awb}: ${cancelRes.error}`);
+          console.warn(`[Ship] Delhivery cancel failed for AWB ${order.awb}: ${cancelRes.error}`);
         }
         // Read pickupId from raw doc (bypasses Mongoose schema stripping)
         const rawDoc = await MedicineOrder.collection.findOne({ _id: order._id });
@@ -149,7 +149,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ or
       }
 
       // Auto-refund if paid online and no refund already in progress
-      const payment = order.payment as any;
+      const payment = order.payment;
       if (payment?.status === 'paid' && payment?.cfOrderId && !payment?.refundId) {
         const { refundId, status: refundStatus } = await initiateRefund(
           payment.cfOrderId,
@@ -169,7 +169,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ or
         );
         if (refundOk) {
           // Update local order object so returned JSON reflects refunded status
-          (order as any).status = 'refunded';
+          order.status = 'refunded';
           (payment).status = 'refunded';
           sendMedicineRefundInitiatedEmail(order, toEmail).catch(console.error);
         }
@@ -177,7 +177,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ or
     }
 
     return NextResponse.json({ success: true, order });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('[Admin] Medicine order update error:', err);
     return NextResponse.json({ success: false, error: 'Failed to update order' }, { status: 500 });
   }

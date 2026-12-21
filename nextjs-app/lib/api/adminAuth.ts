@@ -1,3 +1,6 @@
+import type { RequestError } from '@/types/errors';
+import type { AdminSessionDocument } from '@/lib/models/AdminSession';
+import type { AdminDocument } from '@/lib/models/Admin';
 import axios from 'axios';
 import { NextRequest, NextResponse } from 'next/server';
 import Admin from '@/lib/models/Admin';
@@ -9,8 +12,8 @@ import { thyrocareRequestQueue } from '@/lib/utils/requestQueue';
 const THYROCARE_API_URL = process.env.THYROCARE_API_URL || 'https://velso.thyrocare.cloud';
 
 export const handleExistingSession = async (
-    admin: any,
-    existingSession: any,
+    admin: AdminDocument,
+    existingSession: AdminSessionDocument,
     req: NextRequest,
     startTime: number,
     ipAddress: string,
@@ -126,9 +129,9 @@ export const handleThyroCareLogin = async (
 
         if (response.data.response === 'Success' && response.data.apiKey) {
             const thyrocareData = response.data;
-            const admin = await (Admin as any).findOrCreateFromThyroCare(thyrocareData, credentials.username);
-            await admin.updatePassword(credentials.password);
-            const session = await (AdminSession as any).createSingleActiveSession(
+            const admin = await Admin.findOrCreateFromThyroCare(thyrocareData, credentials.username!);
+            await admin.updatePassword(credentials.password!);
+            const session = await AdminSession.createSingleActiveSession(
                 admin._id,
                 thyrocareData,
                 ipAddress,
@@ -183,7 +186,7 @@ export const handleThyroCareLogin = async (
                 }
             };
         } else {
-            const err: any = new Error('Invalid username or password');
+            const err: Error & { statusCode?: number } = new Error('Invalid username or password');
             err.statusCode = 401;
             throw err;
         }
@@ -194,7 +197,8 @@ export const handleThyroCareLogin = async (
             return await thyrocareCircuitBreaker.execute(apiCall);
         });
         return NextResponse.json(result);
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as RequestError;
         console.error('❌ ThyroCare API call failed:', error.message);
 
         if (error.message.includes('Circuit breaker is OPEN')) {

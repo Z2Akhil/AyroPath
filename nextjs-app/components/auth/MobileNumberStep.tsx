@@ -26,7 +26,7 @@ const MobileNumberStep: React.FC<MobileNumberStepProps> = ({
                     Enter Your Mobile Number
                 </h3>
                 <p className="text-gray-600 text-sm">
-                    We'll send a verification code to your mobile number
+                    We&apos;ll send a verification code to your mobile number
                 </p>
             </div>
 

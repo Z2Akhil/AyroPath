@@ -6,7 +6,7 @@ import { uploadBuffer, deleteFromCloudinary, FOLDERS } from '@/lib/cloudinary';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     await connectToDatabase();
 
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
       success: true,
       data: settings,
     });
-  } catch (err) {
+  } catch {
     return NextResponse.json(
       { success: false, message: 'Server Error' },
       { status: 500 }
@@ -53,18 +53,18 @@ export async function PUT(request: NextRequest) {
       settings = await SiteSettings.create({});
     }
 
-    const updates: any = {
+    const updates: Record<string, unknown> = {
       updatedBy: authResult.admin._id,
     };
 
     if (helplineNumber !== null) updates.helplineNumber = helplineNumber;
     if (email !== null) updates.email = email;
     if (medicineCourierChargeStr !== null) updates.medicineCourierCharge = Math.max(0, parseFloat(medicineCourierChargeStr) || 0);
-    
+
     if (socialMediaStr) {
       try {
         updates.socialMedia = JSON.parse(socialMediaStr);
-      } catch (e) {
+      } catch {
         console.error('Invalid social media JSON');
       }
     }
@@ -94,7 +94,8 @@ export async function PUT(request: NextRequest) {
       message: 'Settings updated successfully',
       data: settings,
     });
-  } catch (err: any) {
+  } catch (cause: unknown) {
+    const err = cause as Error;
     console.error('Error updating settings:', err);
     return NextResponse.json(
       { success: false, message: err.message || 'Server Error' },

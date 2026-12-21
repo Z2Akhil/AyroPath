@@ -44,7 +44,7 @@ const AdminSidebar: React.FC<SidebarProps> = ({ collapsed, onToggle, analyticsOp
         return () => document.removeEventListener('mousedown', handler);
     }, [flyout]);
 
-    useEffect(() => { if (!collapsed) setFlyout(null); }, [collapsed]);
+    if (!collapsed && flyout !== null) setFlyout(null);
 
     const openFlyout = (type: FlyoutType, e: React.MouseEvent<HTMLButtonElement>) => {
         const rect = e.currentTarget.getBoundingClientRect();

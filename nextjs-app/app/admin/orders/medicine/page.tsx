@@ -1,13 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-  Search, Pill, Package, Truck, CheckCircle2,
-  AlertTriangle, ChevronLeft, ChevronRight, X, FileText,
-  RefreshCw, Loader2, MapPin, Phone, User,
-  ClipboardList, ExternalLink, Hash, Download,
-  Calendar, Clock, XCircle,
-} from 'lucide-react';
+import type { RequestError } from '@/types/errors';
+import NextImage from 'next/image';
+import { useLoad } from '@/hooks/useLoad';
+import React, { useState, useCallback } from 'react';
+import { Search, Pill, Package, Truck, CheckCircle2, AlertTriangle, ChevronLeft, ChevronRight, X, FileText, RefreshCw, Loader2, MapPin, Phone, User, ClipboardList, ExternalLink, Hash, Download, Calendar, XCircle, type LucideIcon } from 'lucide-react';
 import adminMedicineOrderApi from '@/lib/api/adminMedicineOrderApi';
 import type { MedicineOrder, MedicineOrderStatus, CourierEvent } from '@/types/medicineOrder';
 import { useToast } from '@/providers/ToastProvider';
@@ -59,10 +56,10 @@ const SectionLabel = ({ children }: { children: React.ReactNode }) => (
 // Cloudinary: append fl_attachment to force file download instead of browser preview
 const makeDownloadUrl = (url: string) => url.replace('/upload/', '/upload/fl_attachment/');
 
-function ReturnActionPanel({ order, onSave }: { order: any; onSave: (o: any) => void }) {
+function ReturnActionPanel({ order, onSave }: { order: MedicineOrder; onSave: (o: MedicineOrder) => void }) {
   const [loading, setLoading] = React.useState(false);
   const [notes, setNotes]     = React.useState('');
-  const ret   = order.returnRequest;
+  const ret   = order.returnRequest!;
   const isCod = order.payment?.method === 'cod' || order.payment?.status === 'cod_pending';
   const rd    = ret?.refundDetails;
 
@@ -128,7 +125,7 @@ function ReturnActionPanel({ order, onSave }: { order: any; onSave: (o: any) => 
   );
 }
 
-const InfoRow = ({ icon: Icon, label, value }: { icon: any; label: string; value: React.ReactNode }) => (
+const InfoRow = ({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: React.ReactNode }) => (
   <div className="flex items-start gap-2.5 text-sm text-gray-700">
     <Icon className="h-4 w-4 text-gray-400 flex-shrink-0 mt-0.5" />
     <div className="min-w-0">
@@ -149,23 +146,27 @@ function OrderModal({
   const [status, setStatus] = useState<MedicineOrderStatus>(order.status);
   const [notes, setNotes]   = useState(order.notes ?? '');
   const [reason, setReason] = useState(order.cancellationReason ?? '');
-  const [awb, setAwb]       = useState((order as any).awb ?? '');
+  const [awb, setAwb]       = useState(order.awb ?? '');
   const [saving, setSaving] = useState(false);
 
   // Sync local status when order prop updates (e.g. after ReturnActionPanel marks refunded)
-  useEffect(() => { setStatus(order.status); }, [order.status]);
+  const [previousStatus, setPreviousStatus] = useState(order.status);
+  if (previousStatus !== order.status) {
+    setPreviousStatus(order.status);
+    setStatus(order.status);
+  }
   const [refreshing, setRefreshing] = useState(false);
-  const [trackingHistory, setTrackingHistory] = useState<CourierEvent[]>((order as any).courierStatusHistory ?? []);
-  const [courierStatus, setCourierStatus]     = useState((order as any).courierStatus ?? '');
-  const [courierUpdatedAt, setCourierUpdatedAt] = useState((order as any).courierStatusUpdatedAt ?? '');
+  const [trackingHistory, setTrackingHistory] = useState<CourierEvent[]>(order.courierStatusHistory ?? []);
+  const [courierStatus, setCourierStatus]     = useState(order.courierStatus ?? '');
+  const [courierUpdatedAt, setCourierUpdatedAt] = useState(order.courierStatusUpdatedAt ?? '');
   const toast = useToast();
 
   const [shipping, setShipping] = useState(false);
   const [shipWeight, setShipWeight] = useState('500');
 
   const showAwbField = ['shipped', 'out_for_delivery', 'delivered'].includes(status);
-  const hasAwb = !!(order as any).awb || !!awb.trim();
-  const canShip = ['confirmed', 'prescription_verified'].includes(order.status) && !(order as any).awb;
+  const hasAwb = !!order.awb || !!awb.trim();
+  const canShip = ['confirmed', 'prescription_verified'].includes(order.status) && !order.awb;
 
   const customer     = order.userId;
   const customerName = `${customer?.firstName ?? ''} ${customer?.lastName ?? ''}`.trim() || 'Unknown';
@@ -187,7 +188,7 @@ function OrderModal({
       });
       if (res.success) {
         toast.success('Order updated');
-        onSave({ ...order, status, notes, cancellationReason: reason, awb: awb.trim() } as any);
+        onSave({ ...order, status, notes, cancellationReason: reason, awb: awb.trim() });
         onClose();
       }
     } catch {
@@ -208,11 +209,12 @@ function OrderModal({
         toast.success(`Shipment created · AWB ${res.awb}`);
         setAwb(res.awb ?? '');
         setStatus('shipped');
-        onSave({ ...order, ...(res.order ?? {}), awb: res.awb, status: 'shipped' } as any);
+        onSave({ ...order, ...(res.order ?? {}), awb: res.awb, status: 'shipped' } as PopulatedOrder);
       } else {
         toast.error(res.error || 'Failed to create shipment');
       }
-    } catch (e: any) {
+    } catch (cause: unknown) {
+      const e = cause as RequestError;
       toast.error(e?.response?.data?.error || 'Failed to create shipment');
     } finally {
       setShipping(false);
@@ -220,14 +222,14 @@ function OrderModal({
   };
 
   const handleRefreshTracking = async () => {
-    const currentAwb = awb.trim() || (order as any).awb;
+    const currentAwb = awb.trim() || order.awb;
     if (!currentAwb) return;
     setRefreshing(true);
     try {
       // Re-save the AWB to trigger a fresh Delhivery fetch
       const res = await adminMedicineOrderApi.updateOrder(order.orderId, { awb: currentAwb });
       if (res.success) {
-        const updated = res.order as any;
+        const updated = res.order;
         setTrackingHistory(updated.courierStatusHistory ?? []);
         setCourierStatus(updated.courierStatus ?? '');
         setCourierUpdatedAt(updated.courierStatusUpdatedAt ?? '');
@@ -258,9 +260,9 @@ function OrderModal({
               )}
               <span className="text-xs text-gray-400">{fmt(order.createdAt)}</span>
             </div>
-            {(order as any).awb && (
+            {order.awb && (
               <p className="text-xs text-teal-600 font-mono font-semibold mt-1">
-                AWB: {(order as any).awb} · via Delhivery
+                AWB: {order.awb} · via Delhivery
               </p>
             )}
           </div>
@@ -313,7 +315,7 @@ function OrderModal({
                           </div>
                         ) : (
                           <a href={rx.url} target="_blank" rel="noopener noreferrer" className="flex-shrink-0">
-                            <img
+                            <NextImage unoptimized width={64} height={64} loading="eager"
                               src={rx.url}
                               alt={`Prescription ${idx + 1}`}
                               className="w-16 h-16 object-cover rounded-xl border border-gray-200 hover:opacity-80 transition-opacity cursor-zoom-in"
@@ -395,10 +397,10 @@ function OrderModal({
               <span className="text-sm text-gray-500">Amount</span>
               <span className="text-sm font-bold text-gray-900">₹{(payment?.amount || order.grandTotal).toFixed(0)}</span>
             </div>
-            {(payment as any)?.cfPaymentId && (
+            {payment?.cfPaymentId && (
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm text-gray-500">Payment ID</span>
-                <span className="text-xs font-mono text-gray-600 truncate">{(payment as any).cfPaymentId}</span>
+                <span className="text-xs font-mono text-gray-600 truncate">{payment.cfPaymentId}</span>
               </div>
             )}
             {payment?.paidAt && (
@@ -495,11 +497,11 @@ function OrderModal({
                 <span className="text-xs text-gray-400 whitespace-nowrap mt-0.5">Reason:</span>
                 <span className="text-xs text-gray-600 font-medium">
                   {order.cancellationReason ||
-                    ((order as any).returnRequest?.reason ? `Return: ${(order as any).returnRequest.reason}` : 'No reason provided')}
+                    (order.returnRequest?.reason ? `Return: ${order.returnRequest.reason}` : 'No reason provided')}
                 </span>
               </div>
             )}
-            {(order as any).returnRequest && (
+            {order.returnRequest && (
               <ReturnActionPanel order={order} onSave={onSave} />
             )}
           </div>
@@ -532,10 +534,10 @@ function OrderModal({
               <div className="p-4 space-y-3">
                 <div className="flex items-center gap-2">
                   <Hash className="h-3.5 w-3.5 text-gray-400" />
-                  <span className="text-xs font-mono font-bold text-gray-700">{(order as any).awb || awb}</span>
-                  {((order as any).trackingUrl || awb) && (
+                  <span className="text-xs font-mono font-bold text-gray-700">{order.awb || awb}</span>
+                  {(order.trackingUrl || awb) && (
                     <a
-                      href={(order as any).trackingUrl || `https://www.delhivery.com/track/package/${awb}`}
+                      href={order.trackingUrl || `https://www.delhivery.com/track/package/${awb}`}
                       target="_blank" rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-xs text-teal-600 hover:underline font-semibold ml-auto"
                     >
@@ -716,6 +718,7 @@ export default function MedicineOrdersPage() {
 
   const [selectedOrder, setSelectedOrder] = useState<PopulatedOrder | null>(null);
 
+  const toastError = toast.error;
   const fetchOrders = useCallback(async () => {
     setLoading(true);
     try {
@@ -729,13 +732,13 @@ export default function MedicineOrdersPage() {
         setStatusCounts(res.statusCounts ?? {});
       }
     } catch {
-      toast.error('Failed to load orders');
+      toastError('Failed to load orders');
     } finally {
       setLoading(false);
     }
-  }, [page, search, statusFilter]);
+  }, [page, search, statusFilter, toastError]);
 
-  useEffect(() => { fetchOrders(); }, [fetchOrders]);
+  useLoad(fetchOrders);
 
   if (!isAdmin && !hasPermission(PERMISSIONS.MED_ORDERS_VIEW)) return <AccessDenied section="Medicine Orders" />;
 
@@ -754,7 +757,6 @@ export default function MedicineOrdersPage() {
   const delivered   = statusCounts['delivered'] ?? 0;
   const inTransit   = (statusCounts['shipped'] ?? 0) + (statusCounts['out_for_delivery'] ?? 0);
   const rxPending   = statusCounts['prescription_required'] ?? 0;
-  const confirmed   = statusCounts['confirmed'] ?? 0;
 
   return (
     <div className="space-y-6">
@@ -852,10 +854,10 @@ export default function MedicineOrdersPage() {
                   const itemsSummary = order.items.length === 1
                     ? firstItem?.name
                     : `${firstItem?.name} +${order.items.length - 1} more`;
-                  const awb = (order as any).awb;
+                  const awb = order.awb;
 
                   return (
-                    <tr key={order.orderId} className={`hover:bg-gray-50/50 transition-colors${(order as any).status === 'return_requested' ? ' bg-orange-50' : ''}`}>
+                    <tr key={order.orderId} className={`hover:bg-gray-50/50 transition-colors${order.status === 'return_requested' ? ' bg-orange-50' : ''}`}>
                       <td className="px-5 py-4">
                         <span className="font-mono text-xs font-bold text-gray-700">{order.orderId}</span>
                         <div className="flex items-center gap-1 mt-0.5 flex-wrap">
@@ -901,7 +903,7 @@ export default function MedicineOrdersPage() {
                             className="px-3 py-1.5 text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-100 transition-colors">
                             View
                           </button>
-                          {(order as any).status === 'return_requested' && (
+                          {order.status === 'return_requested' && (
                             <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded-full text-center">Return Pending</span>
                           )}
                         </div>

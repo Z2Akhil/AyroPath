@@ -15,10 +15,10 @@ import {
 interface DashboardCardProps {
     title: string;
     description: string;
-    data?: any[];
+    data?: DashboardItem[];
     viewMoreUrl?: string;
     icon?: string;
-    stats?: Record<string, any> | null;
+    stats?: Record<string, unknown> | null;
     children?: React.ReactNode;
 }
 
@@ -147,3 +147,13 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
 };
 
 export default DashboardCard;
+
+export interface DashboardItem {
+    name?: string;
+    title?: string;
+    customer?: string;
+    id?: string;
+    status?: string;
+    date?: string;
+    amount?: number;
+}

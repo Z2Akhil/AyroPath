@@ -1,3 +1,4 @@
+import type { OrderDocument } from '@/lib/models/Order';
 import { NextRequest, NextResponse } from 'next/server';
 import jwt from 'jsonwebtoken';
 import axios from 'axios';
@@ -25,10 +26,10 @@ const getUserFromToken = async (token: string | null) => {
 
 // Retry Thyrocare order creation via ThyrocareService
 // (circuit breaker + rate-limit queue + auto-token-refresh)
-const createThyrocareOrder = async (order: any) => {
+const createThyrocareOrder = async (order: OrderDocument) => {
     return await ThyrocareService.makeRequest(async (apiKey) => {
-        const activeSession = await AdminSession.findOne({ isActive: true }).populate('adminId').lean();
-        const refCode = (activeSession as any)?.adminId?.mobile || '';
+        const activeSession = await AdminSession.findOne({ isActive: true }).populate<{ adminId: { mobile?: string } }>('adminId').lean();
+        const refCode = activeSession?.adminId?.mobile || '';
 
         const payload = {
             api_key: apiKey,
@@ -45,7 +46,7 @@ const createThyrocareOrder = async (order: any) => {
             ref_code: refCode,
             reports: order.reportsHardcopy,
             service_type: 'HOME',
-            ben_data: order.beneficiaries.map((b: any) => ({
+            ben_data: order.beneficiaries.map((b) => ({
                 name: b.name,
                 age:  b.age,
                 gender: b.gender === 'Male' ? 'M' : b.gender === 'Female' ? 'F' : 'O'
@@ -69,7 +70,7 @@ const createThyrocareOrder = async (order: any) => {
             const msg = response.data.response || 'Thyrocare order creation failed';
             throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
         }
-    }).catch((error: any) => {
+    }).catch((error) => {
         const thyrocareMsg = error.response?.data?.response?.message || error.response?.data?.response || error.message;
         throw new Error(typeof thyrocareMsg === 'string' ? thyrocareMsg : JSON.stringify(thyrocareMsg));
     });
@@ -117,7 +118,8 @@ export async function GET(
             success: true,
             data: order
         });
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         console.error('Error fetching order:', error);
         const message = error instanceof Error ? error.message : 'Failed to fetch order';
         return NextResponse.json({ success: false, message }, { status: 500 });
@@ -184,7 +186,8 @@ export async function POST(
                 }
             });
 
-        } catch (thyrocareError: any) {
+        } catch (cause: unknown) {
+            const thyrocareError = cause as Error;
             order.thyrocare.error = thyrocareError.message;
             order.thyrocare.retryCount += 1;
             order.thyrocare.lastRetryAt = new Date();
@@ -197,7 +200,8 @@ export async function POST(
             }, { status: 500 });
         }
 
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         console.error('Error retrying order:', error);
         const message = error instanceof Error ? error.message : 'Failed to retry order';
         return NextResponse.json({ success: false, message, error: message }, { status: 500 });

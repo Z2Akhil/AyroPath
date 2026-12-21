@@ -1,5 +1,6 @@
 'use client';
 
+import NextImage from 'next/image';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useDoctorAuth } from '@/providers/DoctorAuthProvider';
@@ -38,7 +39,7 @@ export default function DoctorDashboard() {
             {/* Profile summary */}
             <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6 flex items-center gap-5">
                 {doctor?.profilePhoto?.url ? (
-                    <img src={doctor.profilePhoto.url} alt={doctor.name} className="w-16 h-16 rounded-full object-cover" />
+                    <NextImage unoptimized width={64} height={64} loading="eager" src={doctor.profilePhoto.url} alt={doctor.name} className="w-16 h-16 rounded-full object-cover" />
                 ) : (
                     <div className="w-16 h-16 rounded-full bg-teal-100 flex items-center justify-center text-teal-700 text-2xl font-bold">
                         {doctor?.name?.[0]}

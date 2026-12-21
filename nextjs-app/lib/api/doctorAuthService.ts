@@ -1,3 +1,4 @@
+import type { RequestError } from '@/types/errors';
 import { doctorAxios } from './doctorAxios';
 import { DoctorAuthData, DoctorLoginResponse, DoctorPortalProfile } from '@/types/doctor';
 
@@ -23,7 +24,8 @@ class DoctorAuthService {
                 return { success: true, ...response.data };
             }
             throw new Error(response.data.error || 'Login failed');
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             if (error.response) throw new Error(error.response.data?.error || 'Invalid credentials');
             if (error.request)  throw new Error('Network error. Please check your connection.');
             throw new Error(error.message || 'An unexpected error occurred.');

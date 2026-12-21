@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useFormContext } from 'react-hook-form';
-import { Search, HelpCircle } from 'lucide-react';
+import { Search, HelpCircle, type LucideIcon } from 'lucide-react';
 import { MedicineFormValues } from '@/types/medicine';
 import FaqInput from '../FaqInput';
 import TagInput from '../TagInput';
@@ -28,7 +28,7 @@ function Field({ label, children, hint, charCount }: {
   );
 }
 
-function SectionCard({ icon: Icon, title, color, children }: { icon: any; title: string; color: string; children: React.ReactNode }) {
+function SectionCard({ icon: Icon, title, color, children }: { icon: LucideIcon; title: string; color: string; children: React.ReactNode }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="flex items-center gap-2.5 px-6 py-4 border-b border-gray-50 bg-gray-50/50">

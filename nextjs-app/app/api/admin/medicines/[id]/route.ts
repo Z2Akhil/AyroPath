@@ -1,3 +1,4 @@
+import type { MedicineFormValues } from '@/types/medicine';
 import { NextRequest, NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/db/mongoose';
 import Medicine from '@/lib/models/Medicine';
@@ -39,7 +40,7 @@ export async function PUT(request: NextRequest, context: Context) {
   const { id } = await context.params;
   await connectToDatabase();
 
-  let body: any;
+  let body: MedicineFormValues & { discountPercentage?: number; updatedBy?: import('mongoose').Types.ObjectId };
   try {
     body = await request.json();
   } catch {

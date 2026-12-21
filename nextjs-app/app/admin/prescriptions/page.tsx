@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import { useLoad } from '@/hooks/useLoad';
+import React, { useState, useCallback } from 'react';
 import {
   FileText, Phone, Mail, User, Clock, CheckCircle2, X,
   Loader2, ChevronLeft, ChevronRight, ShoppingBag, RotateCcw, Download,
@@ -192,7 +193,7 @@ export default function AdminPrescriptionsPage() {
     finally { setLoading(false); }
   }, [page, filter, toast]);
 
-  useEffect(() => { load(); }, [load]);
+  useLoad(load);
 
   const [booking, setBooking] = useState<{ user: CustomerUser; prescriptionId: string } | null>(null);
 

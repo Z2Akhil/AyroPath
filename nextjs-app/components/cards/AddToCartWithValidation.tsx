@@ -18,7 +18,7 @@ interface AddToCartWithValidationProps {
     buttonText?: string;
     showIcon?: boolean;
     iconOnly?: boolean;
-    onSuccess?: (result: any) => void;
+    onSuccess?: (result: { success: boolean }) => void;
     onError?: (error: string) => void;
 }
 
@@ -88,7 +88,8 @@ const AddToCartWithValidation: React.FC<AddToCartWithValidationProps> = ({
             } else if (!result.requiresConfirmation) {
                 onError(result.error || 'Failed to add to cart');
             }
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as Error;
             console.error('Error adding to cart:', error);
             onError(error.message || 'Failed to add to cart');
         } finally {
@@ -96,7 +97,7 @@ const AddToCartWithValidation: React.FC<AddToCartWithValidationProps> = ({
         }
     };
 
-    const handleDialogSuccess = async (result: any) => {
+    const handleDialogSuccess = async (result: { success: boolean }) => {
         if (result?.success) {
             onSuccess(result);
             await refreshCart();

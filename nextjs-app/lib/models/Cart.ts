@@ -1,8 +1,7 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
-import User from './User';
-
 
 export interface ICartItem {
+    toObject?(): ICartItem;
     productCode: string;
     productType: 'TEST' | 'PROFILE' | 'OFFER' | 'POP';
     name: string;
@@ -186,7 +185,7 @@ cartSchema.methods.addItem = async function (this: CartDocument, itemData: ICart
 };
 
 cartSchema.methods.removeItem = async function (this: CartDocument, productCode: string, productType: string) {
-    this.items = (this.items as any).filter(
+    this.items = this.items.filter(
         (item: ICartItem) => !(item.productCode === productCode && item.productType === productType)
     );
 
@@ -228,7 +227,7 @@ cartSchema.methods.getSummary = function (this: CartDocument, collectionCharge =
         collectionCharge: collectionCharge,
         totalAmount: grandTotal,
         items: this.items.map(item => ({
-            ...((item as any).toObject ? (item as any).toObject() : item),
+            ...(item.toObject ? item.toObject() : item),
             totalPrice: item.sellingPrice * item.quantity
         }))
     };

@@ -52,7 +52,8 @@ export async function GET(req: NextRequest) {
             statistics: stats,
             message: 'SMS statistics fetched successfully',
         });
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         const responseTime = Date.now() - startTime;
         console.error('❌ SMS statistics fetch failed:', error.message);
 

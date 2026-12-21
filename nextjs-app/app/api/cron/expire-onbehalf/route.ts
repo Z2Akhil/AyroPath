@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
         status: 'pending_payment',
         'payment.method': 'online',
         expiresAt: { $lt: now },
-      } as any,
+      },
       { $set: { status: 'payment_failed' } },
     );
 

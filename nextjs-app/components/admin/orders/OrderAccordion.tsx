@@ -1,3 +1,4 @@
+import type { RequestError } from '@/types/errors';
 import React, { useState } from 'react';
 import {
     ChevronDown, ChevronUp, Package, User, CheckCircle, Truck, Users,
@@ -49,7 +50,8 @@ const OrderAccordion: React.FC<OrderAccordionProps> = ({
                 setRefreshSuccess(false);
             }, 3000);
 
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as RequestError;
             console.error('Error refreshing order status:', err);
             setRefreshError(err.response?.data?.error || 'Failed to refresh status');
             setTimeout(() => {
@@ -397,11 +399,11 @@ const OrderAccordion: React.FC<OrderAccordionProps> = ({
                                         </div>
                                         <div className="flex justify-between">
                                             <span className="text-gray-500">Created:</span>
-                                            <span className="font-medium text-gray-800">{formatDate(order.createdAt as any)}</span>
+                                            <span className="font-medium text-gray-800">{formatDate(order.createdAt)}</span>
                                         </div>
                                         <div className="flex justify-between">
                                             <span className="text-gray-500">Last Updated:</span>
-                                            <span className="font-medium text-gray-800">{formatDate(order.updatedAt as any)}</span>
+                                            <span className="font-medium text-gray-800">{formatDate(order.updatedAt)}</span>
                                         </div>
                                         {order.notes && (
                                             <div className="pt-2 border-t">

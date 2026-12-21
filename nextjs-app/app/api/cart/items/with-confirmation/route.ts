@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
 
         // Remove specified duplicate individual tests
         if (removeDuplicateTests.length > 0) {
-            cart.items = (cart.items as any[]).filter(
+            cart.items = cart.items.filter(
                 (item: { productType: string; productCode: string }) =>
                     !(item.productType === 'TEST' && removeDuplicateTests.includes(item.productCode))
             );
@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
 
         // Enforce single-offer rule
         if (productType === 'OFFER') {
-            const existingOffer = (cart.items as any[]).find(
+            const existingOffer = cart.items.find(
                 (item: { productType: string; productCode: string }) =>
                     item.productType === 'OFFER' && item.productCode !== productCode
             );
@@ -123,7 +123,7 @@ export async function POST(req: NextRequest) {
         }
 
         // Add new item if not already present
-        const existing = (cart.items as any[]).find(
+        const existing = cart.items.find(
             (i: { productCode: string; productType: string }) =>
                 i.productCode === productCode && i.productType === productType
         );

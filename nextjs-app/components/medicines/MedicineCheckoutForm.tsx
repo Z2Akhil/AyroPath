@@ -1,7 +1,7 @@
 'use client';
 
+import { useWatch, useForm } from 'react-hook-form';
 import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { CreditCard, Loader2, MapPin, Phone, User, AlertTriangle, FileText, Truck, Tag, Lock, Banknote, CheckCircle2, XCircle } from 'lucide-react';
@@ -56,20 +56,24 @@ export default function MedicineCheckoutForm() {
   const deliveryCharge = totalAmount >= FREE_DELIVERY_THRESHOLD ? 0 : courierCharge;
   const grandTotal     = totalAmount + deliveryCharge;
 
-  const { register, handleSubmit, watch, formState: { errors } } = useForm<CheckoutAddressValues>({
-    resolver: zodResolver(checkoutAddressSchema) as any,
+  const { register, handleSubmit, control, formState: { errors } } = useForm<import('zod').input<typeof checkoutAddressSchema>, unknown, CheckoutAddressValues>({
+    resolver: zodResolver(checkoutAddressSchema),
   });
 
   // ── Delhivery pincode serviceability check ──
-  const pincode = watch('pincode');
+  const pincode = useWatch({ control, name: 'pincode' });
   const [pinStatus, setPinStatus] = useState<'idle' | 'checking' | 'ok' | 'no'>('idle');
 
-  useEffect(() => {
-    const pin = (pincode ?? '').trim();
-    if (!/^\d{6}$/.test(pin)) { setPinStatus('idle'); return; }
+  const pin = (pincode ?? '').trim();
+  const [previousPin, setPreviousPin] = useState('');
+  if (previousPin !== pin) {
+    setPreviousPin(pin);
+    setPinStatus(/^\d{6}$/.test(pin) ? 'checking' : 'idle');
+  }
 
+  useEffect(() => {
+    if (!/^\d{6}$/.test(pin)) return;
     let cancelled = false;
-    setPinStatus('checking');
     const t = setTimeout(async () => {
       try {
         const res = await fetch(`/api/delhivery/pincode/${pin}`).then(r => r.json());
@@ -81,7 +85,7 @@ export default function MedicineCheckoutForm() {
     }, 500); // debounce typing
 
     return () => { cancelled = true; clearTimeout(t); };
-  }, [pincode]);
+  }, [pin]);
 
   const onSubmit = async (addressData: CheckoutAddressValues) => {
     if (medicineItems.length === 0) {
@@ -141,14 +145,14 @@ export default function MedicineCheckoutForm() {
         redirectTarget: '_modal',
       });
 
-      if ((result as any).error) {
+      if (result.error) {
         medicineOrderApi.cancelPendingOrder(internalOrderId).catch(() => {});
-        const errMsg = (result as any).error?.message || 'Payment failed or was cancelled.';
+        const errMsg = result.error?.message || 'Payment failed or was cancelled.';
         if (errMsg !== 'cancelled') toast.error(errMsg);
         return;
       }
 
-      if ((result as any).paymentDetails || (result as any).redirect) {
+      if (result.paymentDetails || result.redirect) {
         const verifyRes = await medicineOrderApi.verifyPayment({ cfOrderId, medicineOrderId });
         if (!verifyRes.success) throw new Error('Payment verification failed. Please contact support.');
 
@@ -156,7 +160,8 @@ export default function MedicineCheckoutForm() {
         router.push(`/medicines/orders/${internalOrderId}`);
         clearMedicineCart();
       }
-    } catch (error: any) {
+    } catch (cause: unknown) {
+      const error = cause as Error;
       if (error.message !== 'cancelled') {
         toast.error(error.message || 'Something went wrong. Please try again.');
       }

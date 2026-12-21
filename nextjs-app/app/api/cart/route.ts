@@ -1,3 +1,4 @@
+import type { ICartItem } from '@/lib/models/Cart';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
@@ -51,7 +52,7 @@ const getProductDetails = async (productCode: string, productType: string) => {
   }
 
   const combinedData = product.getCombinedData ? product.getCombinedData() : product;
-  
+
   // Match legacy getProductDisplayPrice logic:
   // For OFFERs: offerRate is the original price (MRP of the offer)
   // For TESTs/PROFILEs: b2C is the original price (MRP)
@@ -61,7 +62,7 @@ const getProductDetails = async (productCode: string, productType: string) => {
   } else {
     originalPrice = combinedData.rate?.b2C || combinedData.thyrocareRate || 0;
   }
-  
+
   // thyrocareRate is what we send to Thyrocare API for cart validation
   const thyrocareRate = combinedData.thyrocareRate || originalPrice;
   const sellingPrice = combinedData.sellingPrice || originalPrice;
@@ -110,7 +111,7 @@ export async function GET(req: NextRequest) {
     // products) afterwards. Refresh each item to the live price so the cart never shows stale
     // amounts, and drop items whose product is no longer available/bookable.
     let repriced = false;
-    const keptItems: any[] = [];
+    const keptItems: ICartItem[] = [];
     for (const item of cart.items) {
       try {
         const fresh = await getProductDetails(item.productCode, item.productType);
@@ -133,7 +134,7 @@ export async function GET(req: NextRequest) {
       }
     }
     if (repriced) {
-      cart.items = keptItems as any;
+      cart.items = keptItems;
       await cart.save();
     }
 
@@ -157,7 +158,7 @@ export async function POST(req: NextRequest) {
     await connectToDatabase();
 
     const body = await req.json();
-    const { productCode, productType, quantity = 1 } = body;
+    const { productCode, productType } = body;
 
     if (!productCode || !productType) {
       return NextResponse.json(

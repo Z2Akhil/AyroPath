@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import type { RequestError } from '@/types/errors';
+import { useLoad } from '@/hooks/useLoad';
+import { useState, useCallback } from 'react';
 import { Star, Save, Loader2, LayoutDashboard, Search, ChevronUp, ChevronDown } from 'lucide-react';
 import { adminAxios } from '@/lib/api/adminAxios';
 
@@ -34,14 +36,13 @@ export default function HomepageFeaturedPage() {
   const [tab, setTab]         = useState<ProductType>('profile');
   const [search, setSearch]   = useState('');
 
-  const loadData = () => {
+  const loadData = useCallback(() => {
     setLoading(true);
     adminAxios.get('/admin/homepage')
-      .then((r: any) => { if (r.data.success) setData(r.data.data); })
+      .then((r) => { if (r.data.success) setData(r.data.data); })
       .finally(() => setLoading(false));
-  };
-
-  useEffect(() => { loadData(); }, []);
+  }, []);
+  useLoad(loadData);
 
   const sectionKey = TABS.find(t => t.key === tab)!.section;
   const items      = data[sectionKey];
@@ -111,10 +112,11 @@ export default function HomepageFeaturedPage() {
       await adminAxios.put('/admin/homepage', { type: tab, items: featured });
       // Reload from DB to confirm what was actually saved
       adminAxios.get('/admin/homepage')
-        .then((r: any) => { if (r.data.success) setData(r.data.data); });
+        .then((r) => { if (r.data.success) setData(r.data.data); });
       setSaved(tab);
       setTimeout(() => setSaved(null), 2500);
-    } catch (err: any) {
+    } catch (cause: unknown) {
+      const err = cause as RequestError;
       setSaveError(err?.response?.data?.error || 'Save failed — please try again');
     } finally {
       setSaving(null);

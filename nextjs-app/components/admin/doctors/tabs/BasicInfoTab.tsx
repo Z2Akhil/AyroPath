@@ -24,7 +24,6 @@ export default function BasicInfoTab({ profilePhoto, onPhotoChange }: Props) {
   } = useFormContext<DoctorFormValues>();
 
   const name = watch('name');
-  const slug = watch('slug');
   const slugTouched = useRef(false);
 
   useEffect(() => {

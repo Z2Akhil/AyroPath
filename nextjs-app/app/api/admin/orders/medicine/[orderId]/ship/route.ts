@@ -26,15 +26,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const order = await MedicineOrder.findOne({ orderId });
   if (!order) return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 });
 
-  if ((order as any).awb)
+  if (order.awb)
     return NextResponse.json({ success: false, error: 'Order already has an AWB' }, { status: 400 });
 
   if (!SHIPPABLE.includes(order.status))
     return NextResponse.json({ success: false, error: `Cannot ship order in status '${order.status}'` }, { status: 400 });
 
-  const payment = order.payment as any;
+  const payment = order.payment;
   const isCod = payment?.method === 'cod' || payment?.status === 'cod_pending';
-  const addr  = order.shippingAddress as any;
+  const addr  = order.shippingAddress;
 
   // Create the forward shipment with Delhivery → assigns AWB
   const result = await createShipment({
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       pincode:      addr.pincode,
       email:        addr.email,
     },
-    items: order.items.map((i: any) => ({ name: i.name, quantity: i.quantity })),
+    items: order.items.map((i) => ({ name: i.name, quantity: i.quantity })),
     grandTotal:  order.grandTotal,
     paymentMode: isCod ? 'COD' : 'Prepaid',
     weightGrams: weightGrams ? Number(weightGrams) : undefined,

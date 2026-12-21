@@ -2,20 +2,12 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useState, useEffect } from 'react';
-import {
-    Mail,
-    History,
-    Send,
-    Users,
-    LayoutDashboard,
-    CheckCircle2,
-    AlertCircle,
-    Clock,
-    ChevronRight,
-    TrendingUp,
-    Loader2
-} from 'lucide-react';
+import type { RequestError } from '@/types/errors';
+import type { CustomerUser } from '@/types/admin';
+import { useLoad } from '@/hooks/useLoad';
+import { useCallback } from 'react';
+import React, { useState } from 'react';
+import { Mail, History, Send, Users, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import NotificationStats from '@/components/admin/notifications/NotificationStats';
 import NotificationForm from '@/components/admin/notifications/NotificationForm';
 import UserSelector from '@/components/admin/notifications/UserSelector';
@@ -32,16 +24,17 @@ const NotificationsPage = () => {
     const [emailType, setEmailType] = useState('promotional');
     const [subject, setSubject] = useState('');
     const [content, setContent] = useState('');
-    const [selectedUsers, setSelectedUsers] = useState<any[]>([]);
+    const [selectedUsers, setSelectedUsers] = useState<CustomerUser[]>([]);
     const [previewOpen, setPreviewOpen] = useState(false);
     const [sending, setSending] = useState(false);
     const [error, setError] = useState('');
     const [successMessage, setSuccessMessage] = useState('');
 
-    const [users, setUsers] = useState<any[]>([]);
+    const [users, setUsers] = useState<CustomerUser[]>([]);
     const [usersLoading, setUsersLoading] = useState(false);
 
-    const fetchUsers = async () => {
+    const fetchUsers = useCallback(async () => {
+        if (activeTab !== 'compose' || users.length) return;
         try {
             setUsersLoading(true);
             const res = await adminNotificationApi.getUsersForNotification(1, 100);
@@ -53,13 +46,9 @@ const NotificationsPage = () => {
         } finally {
             setUsersLoading(false);
         }
-    };
+    }, [activeTab, users.length]);
 
-    useEffect(() => {
-        if (activeTab === 'compose' && users.length === 0) {
-            fetchUsers();
-        }
-    }, [activeTab]);
+    useLoad(fetchUsers);
 
     const handleSendNotification = async () => {
         // Add validation for content as well
@@ -102,7 +91,8 @@ const NotificationsPage = () => {
                 // Auto-hide success message
                 setTimeout(() => setSuccessMessage(''), 5000);
             }
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as RequestError;
             console.error('Error sending notification:', err);
             const message = err.response?.data?.error || err.message || 'Failed to send notification. Please try again.';
             setError(message);

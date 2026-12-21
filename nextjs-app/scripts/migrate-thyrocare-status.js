@@ -9,15 +9,15 @@
  * Safe to re-run (idempotent — already-uppercase values are unchanged).
  */
 
-const fs = require('fs');
-const path = require('path');
-const mongoose = require('mongoose');
+import fs from 'node:fs';
+import path from 'node:path';
+import mongoose from 'mongoose';
 
 // Manually parse .env to get MONGODB_URI
 let MONGO_URI = process.env.MONGODB_URI;
 if (!MONGO_URI) {
     try {
-        const envPath = path.resolve(__dirname, '../.env');
+        const envPath = path.resolve(import.meta.dirname, '../.env');
         if (fs.existsSync(envPath)) {
             const envContent = fs.readFileSync(envPath, 'utf8');
             const lines = envContent.split('\n');

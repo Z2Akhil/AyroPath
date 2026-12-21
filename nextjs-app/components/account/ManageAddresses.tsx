@@ -1,5 +1,6 @@
 'use client';
 
+import { useLoad } from '@/hooks/useLoad';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { MapPin, Plus, Trash2, Star, Loader, X, Check, AlertCircle } from 'lucide-react';
 import { Address } from '@/types';
@@ -48,23 +49,17 @@ export default function ManageAddresses() {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [toastError]);
 
-    useEffect(() => { loadAddresses(); }, [loadAddresses]);
+    useLoad(loadAddresses);
 
     // Auto-check pincode serviceability when 6 digits are entered
     useEffect(() => {
-        if (form.pincode.length !== 6) {
-            setPincodeStatus('idle');
-            setPincodeMsg('');
-            return;
-        }
+        if (form.pincode.length !== 6) return;
         if (form.pincode === checkedPin.current) return;
 
         let cancelled = false;
         checkedPin.current = form.pincode;
-        setPincodeStatus('checking');
-        setPincodeMsg('');
 
         checkPincode(form.pincode)
             .then(res => {
@@ -148,7 +143,8 @@ export default function ManageAddresses() {
                 if (res.success) { toastSuccess('Address added'); await loadAddresses(); closeForm(); }
                 else toastError(res.message || 'Failed to add');
             }
-        } catch (e: any) {
+        } catch (cause: unknown) {
+            const e = cause as Error;
             toastError(e.message || 'Something went wrong');
         } finally {
             setSaving(false);
@@ -202,7 +198,14 @@ export default function ManageAddresses() {
                                 type="text"
                                 inputMode="numeric"
                                 value={form.pincode}
-                                onChange={e => setForm(f => ({ ...f, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) }))}
+                                onChange={e => {
+                                    const pincode = e.target.value.replace(/\D/g, '').slice(0, 6);
+                                    if (pincode === form.pincode) return;
+                                    checkedPin.current = '';
+                                    setPincodeStatus(pincode.length === 6 ? 'checking' : 'idle');
+                                    setPincodeMsg('');
+                                    setForm(f => ({ ...f, pincode }));
+                                }}
                                 placeholder="6-digit pincode"
                                 maxLength={6}
                                 className={`${INPUT} pr-10 ${

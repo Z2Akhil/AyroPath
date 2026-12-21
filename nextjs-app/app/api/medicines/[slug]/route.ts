@@ -22,8 +22,8 @@ export async function GET(
 
     // Fetch related medicines (same category, exclude current)
     const related = await Medicine.find({
-      category: (medicine as any).category,
-      _id: { $ne: (medicine as any)._id },
+      category: medicine.category,
+      _id: { $ne: medicine._id },
       isPublished: true,
       isDeleted: { $ne: true },
     })

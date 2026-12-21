@@ -2,6 +2,8 @@
 
 export const dynamic = 'force-dynamic';
 
+import NextImage from 'next/image';
+import { useLoad } from '@/hooks/useLoad';
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
@@ -81,25 +83,21 @@ export default function MedicinesPage() {
       setMedicines(res.data);
       setTotal(res.pagination.total);
       setTotalPages(res.pagination.totalPages);
-    } catch (err: any) {
+    } catch {
       toastError('Failed to load medicines');
     } finally {
       setLoading(false);
     }
-  }, [page, search, typeFilter, categoryFilter, companyFilter, stockFilter, statusFilter]);
+  }, [page, search, typeFilter, categoryFilter, companyFilter, stockFilter, statusFilter, toastError]);
 
-  useEffect(() => {
-    fetchMedicines();
-  }, [fetchMedicines]);
+  useLoad(fetchMedicines);
 
   // Company list is independent of the current filters, so it isn't part of fetchMedicines.
   const fetchCompanies = useCallback(() => {
     adminMedicineApi.brands().then(setCompanies).catch(() => setCompanies([]));
   }, []);
 
-  useEffect(() => {
-    fetchCompanies();
-  }, [fetchCompanies]);
+  useLoad(fetchCompanies);
 
   // Debounced search
   useEffect(() => {
@@ -187,7 +185,7 @@ export default function MedicinesPage() {
           </select>
           <select
             value={stockFilter}
-            onChange={(e) => { setStockFilter(e.target.value as any); setPage(1); }}
+            onChange={(e) => { setStockFilter(e.target.value as typeof stockFilter); setPage(1); }}
             className="px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500/20"
           >
             <option value="">All Stock</option>
@@ -217,7 +215,7 @@ export default function MedicinesPage() {
           </select>
           <select
             value={statusFilter}
-            onChange={(e) => { setStatusFilter(e.target.value as any); setPage(1); }}
+            onChange={(e) => { setStatusFilter(e.target.value as typeof statusFilter); setPage(1); }}
             className="px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500/20"
           >
             <option value="">All Status</option>
@@ -288,7 +286,7 @@ export default function MedicinesPage() {
                       <div className="flex items-center gap-3">
                         <div className="w-12 h-12 rounded-xl bg-gray-100 flex-shrink-0 overflow-hidden">
                           {med.thumbnail?.url ? (
-                            <img src={med.thumbnail.url} alt={med.name} className="w-full h-full object-cover" />
+                            <NextImage unoptimized width={128} height={128} loading="eager" src={med.thumbnail.url} alt={med.name} className="w-full h-full object-cover" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center">
                               <ImageIcon className="h-5 w-5 text-gray-300" />

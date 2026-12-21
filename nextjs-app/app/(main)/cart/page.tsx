@@ -9,7 +9,7 @@ import Link from "next/link";
 
 const CartPage = () => {
     const {
-        cart, removeFromCart, updateQuantity,
+        cart, removeFromCart,
         medicineCart, removeMedicineFromCart, updateMedicineQty, medicineCartTotal,
     } = useCart();
     const { settings } = useSiteSettings();

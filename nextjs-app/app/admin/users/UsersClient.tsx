@@ -1,27 +1,8 @@
 'use client';
 
+import type { RequestError } from '@/types/errors';
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-    Search,
-    Users,
-    Mail,
-    Phone,
-    Calendar,
-    Eye,
-    Edit,
-    RefreshCw,
-    AlertCircle,
-    ShoppingBag,
-    ShoppingCart,
-    CheckCircle,
-    XCircle,
-    MoreVertical,
-    Filter,
-    FlaskConical,
-    Pill,
-    Stethoscope,
-    X,
-} from 'lucide-react';
+import { Search, Users, Mail, Phone, Calendar, Eye, Edit, RefreshCw, AlertCircle, ShoppingBag, ShoppingCart, CheckCircle, XCircle, Filter, FlaskConical, Pill, Stethoscope, X } from 'lucide-react';
 import adminUserApi from '@/lib/api/adminUserApi';
 import { CustomerUser } from '@/types/admin';
 import Pagination from '@/components/common/Pagination';
@@ -82,7 +63,8 @@ export default function UsersClient() {
             } else {
                 setError('Failed to fetch users');
             }
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as RequestError;
             console.error('Error fetching users:', err);
             setError(err.response?.data?.error || 'Failed to connect to server');
         } finally {
@@ -111,7 +93,8 @@ export default function UsersClient() {
                 // Using error state for success message too briefly or just logging
                 console.log(response.message);
             }
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as RequestError;
             setError(err.response?.data?.error || 'Failed to update user status');
         } finally {
             setIsUpdating(false);
@@ -129,7 +112,8 @@ export default function UsersClient() {
                 setSelectedUser(null);
                 console.log('User updated successfully');
             }
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as RequestError;
             setError(err.response?.data?.error || 'Failed to update user');
         } finally {
             setIsUpdating(false);

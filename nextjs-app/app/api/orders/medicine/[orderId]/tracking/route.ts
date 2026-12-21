@@ -30,7 +30,7 @@ export async function GET(
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
     }
 
-    const order = await MedicineOrder.findOne({ orderId, userId: (user as any)._id });
+    const order = await MedicineOrder.findOne({ orderId, userId: user._id });
     if (!order) {
       return NextResponse.json({ success: false, message: 'Order not found' }, { status: 404 });
     }
@@ -44,14 +44,14 @@ export async function GET(
 
     const result = await trackShipment(order.awb);
     if (result) {
-      (order as any).courierStatus = result.latestStatus;
-      (order as any).courierStatusHistory = result.events;
-      (order as any).courierStatusUpdatedAt = new Date();
-      (order as any).trackingUrl = result.trackingUrl;
+      order.courierStatus = result.latestStatus;
+      order.courierStatusHistory = result.events;
+      order.courierStatusUpdatedAt = new Date();
+      order.trackingUrl = result.trackingUrl;
 
       if (result.latestStatus.toLowerCase().includes('delivered') && order.status !== 'delivered') {
         order.status = 'delivered';
-        (order as any).deliveredAt = new Date();
+        order.deliveredAt = new Date();
       }
 
       await order.save();
@@ -60,10 +60,10 @@ export async function GET(
     return NextResponse.json({
       success: true,
       data: {
-        courierStatus: (order as any).courierStatus ?? '',
-        courierStatusHistory: (order as any).courierStatusHistory ?? [],
-        courierStatusUpdatedAt: (order as any).courierStatusUpdatedAt ?? null,
-        trackingUrl: (order as any).trackingUrl ?? '',
+        courierStatus: order.courierStatus ?? '',
+        courierStatusHistory: order.courierStatusHistory ?? [],
+        courierStatusUpdatedAt: order.courierStatusUpdatedAt ?? null,
+        trackingUrl: order.trackingUrl ?? '',
       },
     });
   } catch (error) {

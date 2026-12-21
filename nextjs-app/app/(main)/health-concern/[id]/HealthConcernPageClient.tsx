@@ -26,7 +26,7 @@ interface Props {
 const PAGE_SIZE = 24;
 
 function applySortAndSearch(items: Product[], search: string, sort: SortKey): Product[] {
-    let out = search
+    const out = search
         ? items.filter((p) => p.name.toLowerCase().includes(search))
         : [...items];
     if (sort === 'name_asc')   out.sort((a, b) => a.name.localeCompare(b.name));

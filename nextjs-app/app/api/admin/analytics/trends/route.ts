@@ -87,7 +87,7 @@ export async function GET(req: NextRequest) {
 
         return NextResponse.json({ success: true, trends: { orderTrends, userTrends } });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Analytics trends fetch error:', error);
         return NextResponse.json({ success: false, error: 'Failed to fetch analytics trends' }, { status: 500 });
     }

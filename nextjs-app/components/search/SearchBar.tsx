@@ -20,12 +20,10 @@ const SearchBar = () => {
   const [highlightIndex, setHighlightIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState<SearchResult[]>([]);
-  const [isInCartMap, setIsInCartMap] = useState<Record<string, boolean>>({});
 
   const router = useRouter();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
 
   const { cart, addToCart, removeFromCart } = useCart();
 
@@ -49,12 +47,12 @@ const SearchBar = () => {
   }, []);
 
   // Update cart status map when cart changes
-  useEffect(() => {
+  const isInCartMap = useMemo(() => {
     const map: Record<string, boolean> = {};
     cart?.items?.forEach((item) => {
       map[`${item.productCode}-${item.productType}`] = true;
     });
-    setIsInCartMap(map);
+    return map;
   }, [cart]);
 
   // Close dropdown on outside click
@@ -282,7 +280,7 @@ const SearchBar = () => {
             </ul>
           ) : (
             <div className="p-6 text-center text-gray-500">
-              <p className="text-sm">No results found for "{query}"</p>
+              <p className="text-sm">No results found for &quot;{query}&quot;</p>
               <p className="text-xs mt-1 text-gray-400">Try a different search term</p>
             </div>
           )}

@@ -19,7 +19,7 @@ const colorMap = {
 };
 
 export default function DynamicListInput({ name, label, placeholder = 'Type and press Enter...', itemColor = 'blue' }: Props) {
-  const { watch, setValue } = useFormContext<any>();
+  const { watch, setValue } = useFormContext();
   const items: string[] = watch(name) ?? [];
   const [inputValue, setInputValue] = useState('');
   const colors = colorMap[itemColor];

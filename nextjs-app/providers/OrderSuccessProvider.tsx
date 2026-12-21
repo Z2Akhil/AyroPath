@@ -5,8 +5,8 @@ import OrderSuccessCard from '@/components/booking/OrderSuccessCard';
 
 interface OrderSuccessContextType {
     isOrderSuccess: boolean;
-    orderData: any;
-    showSuccessCard: (data: any) => void;
+    orderData: OrderSummary | null;
+    showSuccessCard: (data: OrderSummary) => void;
     hideSuccessCard: () => void;
 }
 
@@ -22,9 +22,9 @@ export const useOrderSuccess = () => {
 
 export const OrderSuccessProvider = ({ children }: { children: ReactNode }) => {
     const [isOrderSuccess, setIsOrderSuccess] = useState(false);
-    const [orderData, setOrderData] = useState<any>(null);
+    const [orderData, setOrderData] = useState<OrderSummary | null>(null);
 
-    const showSuccessCard = (data: any) => {
+    const showSuccessCard = (data: OrderSummary) => {
         setOrderData(data);
         setIsOrderSuccess(true);
     };
@@ -49,3 +49,5 @@ export const OrderSuccessProvider = ({ children }: { children: ReactNode }) => {
         </OrderSuccessContext.Provider>
     );
 };
+
+interface OrderSummary { orderId: string; packageName: string; amount: number | string; labRef?: string }

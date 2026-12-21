@@ -1,3 +1,4 @@
+import type { CatalogRecord } from '@/types';
 import { Metadata } from 'next';
 import connectToDatabase from '@/lib/db/mongoose';
 import Profile from '@/lib/models/Profile';
@@ -67,7 +68,7 @@ export default async function ProfilesPage({ limit, showHeader, mobileScroll }: 
     const isHomeWidget = !!limit;
     const SELECT = 'name type code customPricing customImage thyrocareData.rate thyrocareData.testCount thyrocareData.fasting thyrocareData.category imageLocation thyrocareData.imageLocation imageMaster thyrocareData.imageMaster isFeatured featuredOrder';
 
-    let profileDocs: any[];
+    let profileDocs: CatalogRecord[];
     const totalCount = await Profile.countDocuments({ isActive: true });
 
     if (isHomeWidget) {
@@ -84,7 +85,7 @@ export default async function ProfilesPage({ limit, showHeader, mobileScroll }: 
     }
 
     // Serialize to plain objects compatible with Product type
-    const initialData = profileDocs.map((p: any) => ({
+    const initialData = profileDocs.map((p) => ({
         code: p.code,
         name: p.name,
         type: p.type,
@@ -202,7 +203,7 @@ export default async function ProfilesPage({ limit, showHeader, mobileScroll }: 
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(faqProfilesJsonLd) }}
             />
-            <ProfilesPageClient initialData={initialData as any} initialTotal={totalCount} limit={limit} showHeader={showHeader} mobileScroll={mobileScroll} />
+            <ProfilesPageClient initialData={initialData} initialTotal={totalCount} limit={limit} showHeader={showHeader} mobileScroll={mobileScroll} />
         </>
     );
 }

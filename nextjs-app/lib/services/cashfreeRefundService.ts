@@ -42,7 +42,8 @@ export async function initiateRefund(
     }
     console.log('[Cashfree Refund] Success:', JSON.stringify(data));
     return { refundId: data.refund_id || refundId, status: data.refund_status || 'PENDING' };
-  } catch (err: any) {
+  } catch (cause: unknown) {
+    const err = cause as Error;
     console.error('[Cashfree Refund] Exception:', err.message);
     return { refundId, status: 'failed', error: err.message };
   }

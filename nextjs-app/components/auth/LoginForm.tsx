@@ -123,23 +123,6 @@ export default function LoginForm({ onClose }: LoginFormProps) {
 
     useEffect(() => () => { if (timerRef.current) clearInterval(timerRef.current); }, []);
 
-    // Auto-send OTP when 10 digits are complete
-    useEffect(() => {
-        if (mobile.length === 10 && phase === 'number' && !sendingOtp && !otpSent) {
-            sendOtp();
-        }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [mobile]);
-
-    // Auto-verify when all 6 OTP digits are filled
-    useEffect(() => {
-        const filled = otpValue.trim().length === 6 && !/\s/.test(otpValue);
-        if (filled && phase === 'otp' && !verifying) {
-            verifyOtp();
-        }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [otpValue]);
-
     // Scroll OTP section into view
     useEffect(() => {
         if (phase === 'otp') {
@@ -147,11 +130,11 @@ export default function LoginForm({ onClose }: LoginFormProps) {
         }
     }, [phase]);
 
-    const sendOtp = useCallback(async () => {
+    const sendOtp = useCallback(async (number = mobile) => {
         setError('');
         setSendingOtp(true);
         try {
-            const result = await requestOTP(mobile, 'login');
+            const result = await requestOTP(number, 'login');
             if (result.success) {
                 setOtpSent(true);
                 setOtpValue('      ');
@@ -175,11 +158,11 @@ export default function LoginForm({ onClose }: LoginFormProps) {
         toastSuccess('OTP resent');
     };
 
-    const verifyOtp = useCallback(async () => {
+    const verifyOtp = useCallback(async (code: string) => {
         setError('');
         setVerifying(true);
         try {
-            const result = await loginWithOTP(mobile, otpValue.trim());
+            const result = await loginWithOTP(mobile, code.trim());
             if (result.success) {
                 if (result.isNewUser) {
                     // New user auto-created — signed in, nudge to complete profile
@@ -201,7 +184,14 @@ export default function LoginForm({ onClose }: LoginFormProps) {
         } finally {
             setVerifying(false);
         }
-    }, [mobile, otpValue, loginWithOTP, onClose, toastSuccess, toastInfo]);
+    }, [mobile, loginWithOTP, onClose, toastSuccess, toastInfo]);
+
+    const handleOtpChange = (value: string) => {
+        setOtpValue(value);
+        if (value !== otpValue && /^\S{6}$/.test(value) && phase === 'otp' && !verifying) {
+            void verifyOtp(value);
+        }
+    };
 
     const changeMobile = () => {
         setMobile('');
@@ -234,7 +224,11 @@ export default function LoginForm({ onClose }: LoginFormProps) {
                         value={mobile}
                         onChange={e => {
                             if (phase === 'number') {
-                                setMobile(e.target.value.replace(/\D/g, '').slice(0, 10));
+                                const number = e.target.value.replace(/\D/g, '').slice(0, 10);
+                                setMobile(number);
+                                if (number !== mobile && number.length === 10 && !sendingOtp && !otpSent) {
+                                    void sendOtp(number);
+                                }
                                 setError('');
                             }
                         }}
@@ -271,7 +265,7 @@ export default function LoginForm({ onClose }: LoginFormProps) {
 
                         <OtpBoxes
                             value={otpValue}
-                            onChange={setOtpValue}
+                            onChange={handleOtpChange}
                             disabled={verifying}
                         />
 

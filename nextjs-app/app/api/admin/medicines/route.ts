@@ -1,3 +1,4 @@
+import type { MedicineFormValues } from '@/types/medicine';
 import { NextRequest, NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/db/mongoose';
 import Medicine from '@/lib/models/Medicine';
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
   const inStock = searchParams.get('inStock');
   const lowStock = searchParams.get('lowStock');
 
-  const query: any = {};
+  const query: Record<string, unknown> = {};
   if (search) query.$or = [{ name: new RegExp(search, 'i') }, { sku: new RegExp(search, 'i') }];
   if (type) query.type = type;
   if (category) query.category = category;
@@ -70,7 +71,7 @@ export async function POST(request: NextRequest) {
 
   await connectToDatabase();
 
-  let body: any;
+  let body: MedicineFormValues & { discountPercentage?: number; updatedBy?: import('mongoose').Types.ObjectId };
   try {
     body = await request.json();
   } catch {

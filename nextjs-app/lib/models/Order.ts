@@ -1,7 +1,4 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
-import User from './User';
-import Admin from './Admin';
-
 
 export interface IOrderBeneficiary {
     name: string;
@@ -65,7 +62,7 @@ export interface OrderDocument extends Document {
         orderNo?: string;
         status: string;
         statusHistory: IOrderStatusHistory[];
-        response?: any;
+        response?: Record<string, unknown>;
         error?: string;
         retryCount: number;
         lastRetryAt?: Date;
@@ -371,7 +368,7 @@ orderSchema.methods.updateThyrocareStatus = async function (this: OrderDocument,
     });
 
     // Set user-facing display label
-    (this as any).thyrocareDisplayStatus =
+    (this).thyrocareDisplayStatus =
         THYROCARE_DISPLAY_LABELS_MODEL[normalized] ?? normalized;
 
     // Map to outer Order.status

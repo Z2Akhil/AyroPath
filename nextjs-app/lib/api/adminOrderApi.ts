@@ -25,7 +25,7 @@ const adminOrderApi = {
         return response.data;
     },
 
-    updateOrder: async (orderId: string, data: any): Promise<{ success: boolean; order: AdminOrder; message: string }> => {
+    updateOrder: async (orderId: string, data: unknown): Promise<{ success: boolean; order: AdminOrder; message: string }> => {
         const response = await adminAxios.put(`/admin/orders/${orderId}`, data);
         return response.data;
     },
@@ -65,7 +65,7 @@ const adminOrderApi = {
         return response.data;
     },
 
-    bookOnBehalf: async (data: any): Promise<{ success: boolean; message: string; order?: any }> => {
+    bookOnBehalf: async (data: unknown): Promise<{ success: boolean; message: string; order?: AdminOrder }> => {
         const response = await adminAxios.post('/admin/orders/book-on-behalf', data);
         return response.data;
     }

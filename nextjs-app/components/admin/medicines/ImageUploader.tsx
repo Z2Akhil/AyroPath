@@ -1,5 +1,6 @@
 'use client';
 
+import NextImage from 'next/image';
 import React, { useRef, useState } from 'react';
 import { Upload, X, Star, Loader2, ImageIcon } from 'lucide-react';
 import { MedicineImage } from '@/types/medicine';
@@ -51,7 +52,8 @@ export default function ImageUploader({ images, thumbnail, onImagesChange, onThu
     try {
       const results = await Promise.all(files.map(uploadToCloudinary));
       onImagesChange([...images, ...results]);
-    } catch (err: any) {
+    } catch (cause: unknown) {
+      const err = cause as Error;
       setUploadError(err.message || 'Upload failed. Please try again.');
     } finally {
       setUploading(false);
@@ -68,7 +70,8 @@ export default function ImageUploader({ images, thumbnail, onImagesChange, onThu
     try {
       const result = await uploadToCloudinary(file);
       onThumbnailChange(result);
-    } catch (err: any) {
+    } catch (cause: unknown) {
+      const err = cause as Error;
       setUploadError(err.message || 'Upload failed. Please try again.');
     } finally {
       setThumbUploading(false);
@@ -110,7 +113,7 @@ export default function ImageUploader({ images, thumbnail, onImagesChange, onThu
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             {images.map((img) => (
               <div key={img.publicId} className="relative group aspect-square rounded-xl overflow-hidden border-2 border-gray-100 bg-gray-50">
-                <img src={img.url} alt="Medicine" className="w-full h-full object-cover" />
+                <NextImage unoptimized width={128} height={128} loading="eager" src={img.url} alt="Medicine" className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                   <button
                     type="button"
@@ -172,7 +175,7 @@ export default function ImageUploader({ images, thumbnail, onImagesChange, onThu
       {thumbnail && (
         <div className="flex items-center gap-4 pt-2 border-t border-gray-100">
           <div className="flex items-center gap-3 bg-yellow-50 border border-yellow-100 rounded-xl px-4 py-2.5">
-            <img src={thumbnail.url} alt="Thumbnail" className="w-10 h-10 object-cover rounded-lg" />
+            <NextImage unoptimized width={40} height={40} loading="eager" src={thumbnail.url} alt="Thumbnail" className="w-10 h-10 object-cover rounded-lg" />
             <div>
               <p className="text-xs font-bold text-yellow-800">Active Thumbnail</p>
               <p className="text-[11px] text-yellow-600">This image shows in product cards</p>

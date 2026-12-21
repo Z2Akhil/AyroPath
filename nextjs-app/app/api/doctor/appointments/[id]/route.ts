@@ -55,7 +55,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         appointment.status = status;
     }
 
-    const setFields: Record<string, any> = {};
+    const setFields: Record<string, unknown> = {};
     if (status !== undefined) {
         setFields.status = status;
         if (status === 'cancelled') setFields.cancelledAt = new Date();
@@ -66,7 +66,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
             return NextResponse.json({ success: false, error: 'Invalid prescription' }, { status: 400 });
         }
         setFields.prescription = {
-            medicines: prescription.medicines.map((m: any) => ({
+            medicines: prescription.medicines.map((m) => ({
                 name:         String(m.name || '').trim(),
                 dose:         String(m.dose || '').trim(),
                 frequency:    String(m.frequency || '').trim(),

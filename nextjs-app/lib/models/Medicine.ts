@@ -1,7 +1,10 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
 import { Medicine as MedicineType, MEDICINE_TYPES } from '@/types/medicine';
 
-export interface MedicineDocument extends Omit<MedicineType, '_id'>, Document {}
+export interface MedicineDocument extends Omit<MedicineType, '_id' | 'createdBy' | 'updatedBy'>, Document {
+  createdBy?: mongoose.Types.ObjectId;
+  updatedBy?: mongoose.Types.ObjectId;
+}
 
 const ImageSchema = new Schema(
   { url: { type: String, required: true }, publicId: { type: String, required: true } },

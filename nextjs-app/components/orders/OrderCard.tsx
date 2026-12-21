@@ -1,13 +1,13 @@
 'use client';
 
+import type { RequestError } from '@/types/errors';
 import React, { useState } from 'react';
 import {
     ChevronDown, ChevronUp, Phone, Mail, FileText, Calendar,
     User, IndianRupee, AlertCircle, CheckCircle, Clock,
     XCircle, HelpCircle, Download, FileDown, Users
 } from 'lucide-react';
-import { downloadReport } from '@/lib/api/ordersApi';
-import type { Order } from '@/lib/api/ordersApi';
+import { downloadReport, type Order } from '@/lib/api/ordersApi';
 import { useSiteSettings } from '@/providers/SiteSettingsProvider';
 
 interface OrderCardProps {
@@ -94,7 +94,8 @@ const OrderCard: React.FC<OrderCardProps> = ({ order, showContactSupport = true 
             } else {
                 setDownloadError(result.message || 'Failed to download report');
             }
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             console.error('Error downloading report:', error);
             setDownloadError(error.response?.data?.message || 'Failed to download report. Please try again.');
         } finally {
@@ -113,7 +114,7 @@ const OrderCard: React.FC<OrderCardProps> = ({ order, showContactSupport = true 
         : 'Not scheduled';
 
     const contactInfo = order.contactInfo || {};
-    const packageInfo = order.package || {} as any;
+    const packageInfo = order.package || {};
     const thyrocareInfo = order.thyrocare || {};
 
     return (

@@ -1,3 +1,4 @@
+import type { RawCatalogProduct, Product } from '@/types';
 import mongoose, { Schema, Document } from 'mongoose';
 
 export interface ITest extends Document {
@@ -57,7 +58,7 @@ export interface ITest extends Document {
   isFeatured: boolean;
   featuredOrder: number;
   lastSynced: Date;
-  getCombinedData(): any;
+  getCombinedData(): Product;
 }
 
 export interface ITestModel extends mongoose.Model<ITest> {
@@ -194,14 +195,14 @@ TestSchema.statics.updateCustomPricing = async function (code: string, discount:
   return test.getCombinedData();
 };
 
-TestSchema.statics.findOrCreateFromThyroCare = async function (data: Record<string, any>) {
+TestSchema.statics.findOrCreateFromThyroCare = async function (data: Record<string, unknown>) {
   try {
     const code = String(data.code);
 
     let test = await this.findOne({ code });
 
     // Clean up and validate the thyrocare data before saving
-    const cleanedThyrocareData = { ...data };
+    const cleanedThyrocareData = { ...data } as RawCatalogProduct;
 
     // Convert string numbers to actual numbers for numeric fields
     const numericFields = ['testCount', 'benMin', 'benMax', 'benMultiple', 'hcrInclude', 'bookedCount', 'margin'];
@@ -217,26 +218,27 @@ TestSchema.statics.findOrCreateFromThyroCare = async function (data: Record<stri
     });
 
     // Handle rate object - convert string numbers to actual numbers
-    if (cleanedThyrocareData.rate) {
+    const rate = cleanedThyrocareData.rate;
+    if (rate) {
       const rateNumericFields = ['b2B', 'b2C', 'offerRate', 'payAmt', 'payAmt1'];
       rateNumericFields.forEach(field => {
-        if (cleanedThyrocareData.rate[field] !== undefined && cleanedThyrocareData.rate[field] !== null) {
-          const value = cleanedThyrocareData.rate[field];
+        if (rate[field] !== undefined && rate[field] !== null) {
+          const value = rate[field];
           if (typeof value === 'string' && value.trim() !== '') {
-            cleanedThyrocareData.rate[field] = Number(value);
+            rate[field] = Number(value);
           } else if (value === '' || value === null) {
-            cleanedThyrocareData.rate[field] = 0;
+            rate[field] = 0;
           }
         }
       });
 
       cleanedThyrocareData.rate = {
-        b2B: cleanedThyrocareData.rate.b2B || 0,
-        b2C: cleanedThyrocareData.rate.b2C || 0,
-        offerRate: cleanedThyrocareData.rate.offerRate || 0,
-        id: cleanedThyrocareData.rate.id || '',
-        payAmt: cleanedThyrocareData.rate.payAmt || 0,
-        payAmt1: cleanedThyrocareData.rate.payAmt1 || 0
+        b2B: rate.b2B || 0,
+        b2C: rate.b2C || 0,
+        offerRate: rate.offerRate || 0,
+        id: rate.id || '',
+        payAmt: rate.payAmt || 0,
+        payAmt1: rate.payAmt1 || 0
       };
     }
 
@@ -250,7 +252,7 @@ TestSchema.statics.findOrCreateFromThyroCare = async function (data: Record<stri
         }
       }
       if (Array.isArray(cleanedThyrocareData.barcodes)) {
-        cleanedThyrocareData.barcodes = cleanedThyrocareData.barcodes.map((b: any) => {
+        cleanedThyrocareData.barcodes = cleanedThyrocareData.barcodes.map((b) => {
           if (typeof b === 'string') return b;
           if (b && typeof b === 'object') return String(b.code || b.specimenType || '');
           return String(b);

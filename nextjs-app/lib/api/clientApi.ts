@@ -1,3 +1,4 @@
+import type { RequestError } from '@/types/errors';
 import { axiosInstance } from "./axiosInstance";
 
 export interface PincodeResponse {
@@ -23,7 +24,7 @@ export const checkPincode = async (pincode: string): Promise<PincodeResponse> =>
     try {
         const response = await axiosInstance.get(`/client/pincode/${pincode}`);
         return response.data.data;
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Pincode check failed:", error);
         throw error;
     }
@@ -32,13 +33,14 @@ export const checkPincode = async (pincode: string): Promise<PincodeResponse> =>
 export const getAppointmentSlots = async (payload: {
     pincode: string;
     date: string;
-    patients: any[];
-    items: any[];
+    patients: { Id: number; Name: string; Age: number; Gender: string }[];
+    items: unknown[];
 }): Promise<AppointmentSlotsResponse> => {
     try {
         const response = await axiosInstance.post("/client/appointment-slots", payload);
         return response.data.data;
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as RequestError;
         console.error("Error fetching appointment slots:", error.response?.data || error.message);
         throw error;
     }

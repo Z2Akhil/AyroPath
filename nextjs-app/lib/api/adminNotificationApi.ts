@@ -10,7 +10,7 @@ export interface NotificationData {
 export interface NotificationHistoryFilters {
     page?: number;
     limit?: number;
-    [key: string]: any;
+    [key: string]: unknown;
 }
 
 export const adminNotificationApi = {
@@ -82,7 +82,7 @@ export const adminNotificationApi = {
                 totalCount: response.data.pagination?.total || 0,
                 message: response.data.message
             };
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error fetching users:', error);
             throw error;
         }

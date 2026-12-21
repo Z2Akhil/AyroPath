@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/db/mongoose';
 import Doctor from '@/lib/models/Doctor';
-import { adminAuth, adminOrStaffAuth, getAdminContext } from '@/lib/auth';
+import { adminOrStaffAuth, getAdminContext } from '@/lib/auth';
 import { PERMISSIONS } from '@/lib/constants/permissions';
 
 export const dynamic = 'force-dynamic';
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
   const specialization = searchParams.get('specialization') ?? '';
   const isPublished = searchParams.get('isPublished');
 
-  const query: Record<string, any> = { isDeleted: false };
+  const query: Record<string, unknown> = { isDeleted: false };
 
   if (search) {
     query.$or = [

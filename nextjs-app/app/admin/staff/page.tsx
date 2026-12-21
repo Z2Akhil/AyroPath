@@ -2,6 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
+import { useLoad } from '@/hooks/useLoad';
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Plus, Search, Edit2, Trash2, UserCheck, UserX, Loader2, Trophy, Users, Calendar } from 'lucide-react';
@@ -52,7 +53,7 @@ export default function AdminStaffPage() {
         }
     }, [page]);
 
-    useEffect(() => { fetchStaff(); }, [fetchStaff]);
+    useLoad(fetchStaff);
 
     useEffect(() => {
         adminAxios.get('/admin/staff/rankings')

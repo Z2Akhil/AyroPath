@@ -26,13 +26,13 @@ export async function GET(
         return NextResponse.json({
             success: true,
             cart: cart ? {
-                totalItems:    (cart as any).totalItems,
-                totalAmount:   (cart as any).totalAmount,
-                totalDiscount: (cart as any).totalDiscount,
-                lastUpdated:   (cart as any).lastUpdated,
+                totalItems:    cart.totalItems,
+                totalAmount:   cart.totalAmount,
+                totalDiscount: cart.totalDiscount,
+                lastUpdated:   cart.lastUpdated,
             } : null,
-            items:         (cart as any)?.items || [],
-            medicineItems: (medicineCart as any)?.items || [],
+            items:         cart?.items || [],
+            medicineItems: medicineCart?.items || [],
         });
     } catch (error) {
         console.error('[GET /api/admin/users/[userId]/cart]', error);

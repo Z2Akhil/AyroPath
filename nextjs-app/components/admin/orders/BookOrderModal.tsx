@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import {
-    X, User, Package, Calendar, Clock, MapPin,
-    AlertCircle, CheckCircle, Search, Info, ShoppingBag, RefreshCw
-} from 'lucide-react';
+import type { RequestError } from '@/types/errors';
+import type { SlotData } from '@/lib/api/clientApi';
+import type { CartCheckoutPricingResponse } from '@/lib/api/cartApi';
+import { useLoad } from '@/hooks/useLoad';
+import { useCallback } from 'react';
+import React, { useState } from 'react';
+import { X, User, Package, Calendar, Clock, MapPin, AlertCircle, CheckCircle, Search, Info, ShoppingBag } from 'lucide-react';
 import { axiosInstance } from '@/lib/api/axiosInstance';
 import adminOrderApi from '@/lib/api/adminOrderApi';
 import { CustomerUser } from '@/types/admin';
@@ -73,16 +75,12 @@ const BookOrderModal: React.FC<BookOrderModalProps> = ({ user, onClose, onSucces
         slot: '',
         slotId: ''
     });
-    const [slots, setSlots] = useState<any[]>([]);
+    const [slots, setSlots] = useState<SlotData[]>([]);
     const [slotsLoading, setSlotsLoading] = useState(false);
-    const [checkoutPricing, setCheckoutPricing] = useState<any>(null);
+    const [checkoutPricing, setCheckoutPricing] = useState<CartCheckoutPricingResponse | null>(null);
     const [pricingLoading, setPricingLoading] = useState(false);
 
-    useEffect(() => {
-        fetchPackages();
-    }, []);
-
-    const fetchPackages = async () => {
+    const fetchPackages = useCallback(async () => {
         setPackageLoading(true);
         try {
             const response = await axiosInstance.get('/client/products?type=ALL');
@@ -95,7 +93,8 @@ const BookOrderModal: React.FC<BookOrderModalProps> = ({ user, onClose, onSucces
         } finally {
             setPackageLoading(false);
         }
-    };
+    }, []);
+    useLoad(fetchPackages);
 
     const togglePackage = (pkg: Product) => {
         const isSelected = selectedPackages.some(p => p.code === pkg.code || p.Id === pkg.code);
@@ -116,7 +115,7 @@ const BookOrderModal: React.FC<BookOrderModalProps> = ({ user, onClose, onSucces
             } else {
                 setPincodeStatus({ checking: false, available: false, message: '❌ Service not available at this pincode' });
             }
-        } catch (err) {
+        } catch {
             setPincodeStatus({ checking: false, available: false, message: '⚠️ Failed to verify pincode' });
         }
     };
@@ -283,7 +282,8 @@ const BookOrderModal: React.FC<BookOrderModalProps> = ({ user, onClose, onSucces
                 onSuccess('Order booked successfully!');
                 onClose();
             }
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as RequestError;
             console.error('Error booking order:', err);
             setError(err.response?.data?.message || 'Failed to book order');
         } finally {

@@ -26,7 +26,7 @@ export async function POST(
             return NextResponse.json({ success: false, error: 'Notification not found' }, { status: 404 });
         }
 
-        const failedRecipients = notification.recipients.filter((r: any) => r.status === 'failed');
+        const failedRecipients = notification.recipients.filter((r) => r.status === 'failed');
 
         if (failedRecipients.length === 0) {
             return NextResponse.json({ success: false, error: 'No failed recipients to retry' }, { status: 400 });
@@ -36,7 +36,7 @@ export async function POST(
         const emailService = (await import('@/lib/services/emailService')).default;
 
         const sendResults = await Promise.allSettled(
-            failedRecipients.map(async (recipient: any) => {
+            failedRecipients.map(async (recipient) => {
                 const result = await emailService.sendNotificationEmail(
                     recipient.email,
                     notification.subject,
@@ -47,7 +47,7 @@ export async function POST(
                     userId: recipient.userId,
                     email: recipient.email,
                     success: result.success,
-                    messageId: (result as any).messageId,
+                    messageId: result.messageId,
                     error: result.error
                 };
             })
@@ -57,10 +57,10 @@ export async function POST(
         let newSentCount = 0;
         let newFailedCount = 0;
 
-        const updatedRecipients = notification.recipients.map((recipient: any) => {
+        const updatedRecipients = notification.recipients.map((recipient) => {
             if (recipient.status !== 'failed') return recipient;
 
-            const resultIndex = failedRecipients.findIndex((fr: any) => fr.userId.toString() === recipient.userId.toString());
+            const resultIndex = failedRecipients.findIndex((fr) => fr.userId.toString() === recipient.userId.toString());
             if (resultIndex === -1) return recipient;
 
             const sendResult = sendResults[resultIndex];
@@ -100,7 +100,7 @@ export async function POST(
         }
 
         // Update the notification with results
-        notification.recipients = updatedRecipients as any;
+        notification.recipients = updatedRecipients;
         notification.deliveredCount = totalDelivered;
         notification.failedCount = totalFailed;
         notification.status = finalStatus;
@@ -128,7 +128,7 @@ export async function POST(
             message: `Retry initiated for ${failedRecipients.length} failed recipients`
         });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Retry Notification Error:', error);
         return NextResponse.json({ success: false, error: 'Failed to initiate retry' }, { status: 500 });
     }

@@ -1,3 +1,4 @@
+import type { CatalogRecord } from '@/types';
 import { Metadata } from 'next';
 import connectToDatabase from '@/lib/db/mongoose';
 import Test from '@/lib/models/Test';
@@ -63,7 +64,7 @@ export default async function TestsPage({ limit, showHeader, mobileScroll }: Tes
     const isHomeWidget = !!limit;
     const SELECT = 'name type code customPricing thyrocareData.rate thyrocareData.testCount thyrocareData.fasting thyrocareData.category imageLocation thyrocareData.imageLocation imageMaster thyrocareData.imageMaster isFeatured featuredOrder';
 
-    let testDocs: any[];
+    let testDocs: CatalogRecord[];
     const totalCount = await Test.countDocuments({ isActive: true });
 
     if (isHomeWidget) {
@@ -79,7 +80,7 @@ export default async function TestsPage({ limit, showHeader, mobileScroll }: Tes
             .select(SELECT).sort({ name: 1 }).limit(fetchLimit).lean();
     }
 
-    const initialData = testDocs.map((t: any) => ({
+    const initialData = testDocs.map((t) => ({
         code: t.code,
         name: t.name,
         type: t.type,
@@ -195,7 +196,7 @@ export default async function TestsPage({ limit, showHeader, mobileScroll }: Tes
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(faqTestsJsonLd) }}
             />
-            <TestsPageClient initialData={initialData as any} initialTotal={totalCount} limit={limit} showHeader={showHeader} mobileScroll={mobileScroll} />
+            <TestsPageClient initialData={initialData} initialTotal={totalCount} limit={limit} showHeader={showHeader} mobileScroll={mobileScroll} />
         </>
     );
 }

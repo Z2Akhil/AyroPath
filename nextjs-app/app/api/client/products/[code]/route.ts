@@ -38,7 +38,8 @@ export async function GET(
             product: productData
         });
 
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         console.error('Error fetching product by code:', error);
         const message = error instanceof Error ? error.message : 'Failed to fetch product';
         return NextResponse.json(

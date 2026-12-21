@@ -1,3 +1,4 @@
+import type { CatalogRecord } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminOrStaffAuth } from '@/lib/auth';
 import connectToDatabase from '@/lib/db/mongoose';
@@ -22,7 +23,7 @@ export async function GET(req: NextRequest) {
     Offer.find({ isActive: true }).select(SELECT).sort({ featuredOrder: 1, name: 1 }).lean(),
   ]);
 
-  const shape = (docs: any[]) =>
+  const shape = (docs: CatalogRecord[]) =>
     docs.map(d => ({
       code: d.code,
       name: d.name,
@@ -55,15 +56,15 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ success: false, error: 'Invalid payload' }, { status: 400 });
   }
 
-  const Model = type === 'profile' ? Profile : type === 'test' ? Test : Offer;
+  const Model = (type === 'profile' ? Profile : type === 'test' ? Test : Offer) as import('mongoose').Model<CatalogRecord>;
 
   // Reset all items of this type, then mark only the submitted ones as featured
-  await (Model as any).updateMany({}, { $set: { isFeatured: false, featuredOrder: 0 } });
+  await Model.updateMany({}, { $set: { isFeatured: false, featuredOrder: 0 } });
 
   if (items.length > 0) {
     await Promise.all(
       items.map(({ code, featuredOrder }) =>
-        (Model as any).updateOne({ code }, { $set: { isFeatured: true, featuredOrder } })
+        Model.updateOne({ code }, { $set: { isFeatured: true, featuredOrder } })
       )
     );
   }

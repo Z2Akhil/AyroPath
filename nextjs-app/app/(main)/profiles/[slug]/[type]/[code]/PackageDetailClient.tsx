@@ -28,7 +28,7 @@ const PackageDetailClient = ({ product: pkg }: PackageDetailClientProps) => {
       if (!acc[group]) acc[group] = [];
       acc[group].push(test.name);
       return acc;
-    }, {} as Record<string, string[]>);
+    }, {} as Record<string, (string | undefined)[]>);
   }, [pkg]);
 
   const toggleCategory = (cat: string) => {
@@ -43,7 +43,7 @@ const PackageDetailClient = ({ product: pkg }: PackageDetailClientProps) => {
   const handleShare = async () => {
     const url = window.location.href;
     if (navigator.share) {
-      try { await navigator.share({ title: pkg.name, url }); } catch (_) { }
+      try { await navigator.share({ title: pkg.name, url }); } catch { }
     } else {
       await navigator.clipboard.writeText(url);
       setShareLabel('Copied!');
@@ -191,7 +191,7 @@ const PackageDetailClient = ({ product: pkg }: PackageDetailClientProps) => {
               <div>
                 <h3 className="font-black text-sm mb-1">NABL &amp; CAP Accredited Thyrocare Labs</h3>
                 <p className="text-blue-200 text-xs leading-relaxed">
-                  Your sample is processed at Thyrocare's certified facilities — trusted by 2,000+ hospitals across India.
+                  Your sample is processed at Thyrocare&apos;s certified facilities — trusted by 2,000+ hospitals across India.
                 </p>
               </div>
             </div>

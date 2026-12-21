@@ -1,3 +1,4 @@
+import type { AddressDocument } from '@/lib/models/User';
 import { NextRequest, NextResponse } from 'next/server';
 import jwt from 'jsonwebtoken';
 import connectToDatabase from '@/lib/db/mongoose';
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
             isDefault: isDefault || user.addresses.length === 0,
         };
 
-        user.addresses.push(newAddress as any);
+        user.addresses.push(newAddress as AddressDocument);
         await user.save();
 
         const added = user.addresses[user.addresses.length - 1];

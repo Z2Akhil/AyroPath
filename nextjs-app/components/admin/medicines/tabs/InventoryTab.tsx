@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useFormContext } from 'react-hook-form';
-import { Package, AlertTriangle, FileText, ClipboardList } from 'lucide-react';
+import { Package, AlertTriangle, FileText, ClipboardList, type LucideIcon } from 'lucide-react';
 import { MedicineFormValues } from '@/types/medicine';
 
 const inputClass = "w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder-gray-400 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white transition-all";
@@ -42,7 +42,7 @@ function Toggle({ value, onChange, label, description }: { value: boolean; onCha
   );
 }
 
-function SectionCard({ icon: Icon, title, color, children }: { icon: any; title: string; color: string; children: React.ReactNode }) {
+function SectionCard({ icon: Icon, title, color, children }: { icon: LucideIcon; title: string; color: string; children: React.ReactNode }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="flex items-center gap-2.5 px-6 py-4 border-b border-gray-50 bg-gray-50/50">
@@ -166,7 +166,7 @@ export default function InventoryTab() {
             <div>
               <p className="text-sm font-bold text-purple-800">Rx Required badge will be shown</p>
               <p className="text-xs text-purple-600 mt-0.5">
-                This medicine will display a "Prescription Required" badge on the product page.
+                This medicine will display a &quot;Prescription Required&quot; badge on the product page.
               </p>
             </div>
           </div>

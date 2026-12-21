@@ -21,7 +21,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
     const user = await getUserFromToken(req);
     if (!user) return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
 
-    const address = user.addresses.find((a: any) => a._id.toString() === id);
+    const address = user.addresses.find((a) => a._id.toString() === id);
     if (!address) return NextResponse.json({ success: false, message: 'Address not found' }, { status: 404 });
 
     try {
@@ -39,7 +39,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
         }
 
         if (isDefault) {
-            user.addresses.forEach((a: any) => { a.isDefault = false; });
+            user.addresses.forEach((a) => { a.isDefault = false; });
         }
 
         address.houseNo = houseNo.trim();
@@ -65,7 +65,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
     const user = await getUserFromToken(req);
     if (!user) return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
 
-    const idx = user.addresses.findIndex((a: any) => a._id.toString() === id);
+    const idx = user.addresses.findIndex((a) => a._id.toString() === id);
     if (idx === -1) return NextResponse.json({ success: false, message: 'Address not found' }, { status: 404 });
 
     const wasDefault = user.addresses[idx].isDefault;

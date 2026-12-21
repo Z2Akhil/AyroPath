@@ -1,5 +1,6 @@
 'use client';
 
+import NextImage from 'next/image';
 import React, { useRef, useState } from 'react';
 import { Camera, Loader2, X, User } from 'lucide-react';
 import { DoctorImage } from '@/types/doctor';
@@ -44,7 +45,8 @@ export default function DoctorImageUploader({ photo, name, onChange }: Props) {
       if (!data.success) throw new Error(data.message || 'Upload failed');
 
       onChange(data.data as DoctorImage);
-    } catch (err: any) {
+    } catch (cause: unknown) {
+      const err = cause as Error;
       alert(err.message || 'Photo upload failed');
     } finally {
       setUploading(false);
@@ -67,7 +69,7 @@ export default function DoctorImageUploader({ photo, name, onChange }: Props) {
       <div className="relative group">
         <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-white shadow-lg bg-gradient-to-br from-teal-100 to-teal-200 flex items-center justify-center">
           {photo ? (
-            <img src={photo.url} alt="Doctor" className="w-full h-full object-cover" />
+            <NextImage unoptimized width={128} height={128} loading="eager" src={photo.url} alt="Doctor" className="w-full h-full object-cover" />
           ) : initials ? (
             <span className="text-3xl font-extrabold text-teal-600">{initials}</span>
           ) : (

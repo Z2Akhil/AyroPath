@@ -1,4 +1,5 @@
 export const dynamic = 'force-dynamic';
+import type { RequestError } from '@/types/errors';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db/mongoose';
 import User from '@/lib/models/User';
@@ -31,10 +32,10 @@ export async function GET(
         // Activity log admin-only (staff has no session)
         if (auth.role === 'admin') {
             await AdminActivity.logActivity({
-                adminId: (auth as any).admin._id,
-                sessionId: (auth as any).session._id,
+                adminId: auth.admin._id,
+                sessionId: auth.session._id,
                 action: 'USERS_VIEW',
-                description: `Admin ${(auth as any).admin.name} viewed user ${user.email || userId}`,
+                description: `Admin ${auth.admin.name} viewed user ${user.email || userId}`,
                 resource: 'users',
                 resourceId: userId,
                 endpoint: `/api/admin/users/${userId}`,
@@ -47,7 +48,7 @@ export async function GET(
 
         return NextResponse.json({ success: true, user, responseTime });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Get user details error:', error);
         return NextResponse.json({ success: false, error: 'Failed to fetch user details' }, { status: 500 });
     }
@@ -96,10 +97,10 @@ export async function PUT(
 
         if (auth.role === 'admin') {
             await AdminActivity.logActivity({
-                adminId: (auth as any).admin._id,
-                sessionId: (auth as any).session._id,
+                adminId: auth.admin._id,
+                sessionId: auth.session._id,
                 action: 'USERS_UPDATE',
-                description: `Admin ${(auth as any).admin.name} updated user ${oldUser.email || userId}`,
+                description: `Admin ${auth.admin.name} updated user ${oldUser.email || userId}`,
                 resource: 'users',
                 resourceId: userId,
                 endpoint: `/api/admin/users/${userId}`,
@@ -117,14 +118,15 @@ export async function PUT(
             responseTime
         });
 
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as RequestError;
         console.error('Update user error:', error);
         if (error.name === 'ValidationError') {
-            const errors = Object.values(error.errors).map((err: any) => err.message);
+            const errors = Object.values(error.errors!).map((err) => err.message);
             return NextResponse.json({ success: false, error: errors.join(', ') }, { status: 400 });
         }
         if (error.code === 11000) {
-            const field = Object.keys(error.keyPattern)[0];
+            const field = Object.keys(error.keyPattern!)[0];
             return NextResponse.json({ success: false, error: `${field} already exists` }, { status: 400 });
         }
         return NextResponse.json({ success: false, error: 'Failed to update user' }, { status: 500 });

@@ -97,6 +97,8 @@ class SMSService {
   }
 
   static async sendOTP(mobileNumber: string, otp: string, options: { purpose?: string } = {}): Promise<SendOTPResult> {
+    // The provider uses the same OTP template for every purpose.
+    void options;
     try {
       if (!this.isValidMobileNumber(mobileNumber)) {
         return { success: false, message: 'Invalid mobile number format' };

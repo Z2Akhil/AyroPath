@@ -108,7 +108,8 @@ export async function GET(
             }
         });
 
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         console.error('Error downloading report:', error);
         const message = error instanceof Error ? error.message : 'Failed to download report';
         return NextResponse.json({ success: false, message }, { status: 500 });

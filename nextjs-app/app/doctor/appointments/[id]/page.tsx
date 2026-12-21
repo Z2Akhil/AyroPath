@@ -372,7 +372,7 @@ export default function AppointmentDetailPage() {
                         {/* Doctor's notes */}
                         <div className="mt-4">
                             <label className="block text-xs font-semibold text-gray-500 mb-1">
-                                Doctor's Notes / Advice
+                                Doctor&apos;s Notes / Advice
                             </label>
                             <textarea
                                 rows={3}

@@ -29,7 +29,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const order = await MedicineOrder.findOne({ orderId, userId });
   if (!order) return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 });
 
-  const isCod = (order.payment as any)?.method === 'cod' || (order.payment as any)?.status === 'cod_pending';
+  const isCod = order.payment?.method === 'cod' || order.payment?.status === 'cod_pending';
 
   // COD orders must provide refund details (UPI or bank)
   if (isCod) {
@@ -44,10 +44,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (order.status !== 'delivered')
     return NextResponse.json({ success: false, error: 'Only delivered orders can be returned' }, { status: 400 });
 
-  if ((order as any).returnRequest)
+  if (order.returnRequest)
     return NextResponse.json({ success: false, error: 'Return request already submitted' }, { status: 400 });
 
-  const deliveredAt = (order as any).deliveredAt;
+  const deliveredAt = order.deliveredAt;
   if (!deliveredAt)
     return NextResponse.json({ success: false, error: 'Delivery date not recorded' }, { status: 400 });
 

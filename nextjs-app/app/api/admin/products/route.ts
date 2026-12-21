@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
 
             const type = typeParam.toUpperCase();
 
-            let rawProducts: any[] = [];
+            let rawProducts: import('@/types').Product[] = [];
 
             if (type === 'ALL') {
                 const tests = await Test.find({}).lean();
@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
             }
 
             // Map raw database objects to the flattened structure expected by AdminTable
-            const allProducts = rawProducts.map((doc: any) => {
+            const allProducts = rawProducts.map((doc) => {
                 const thyrocareRate = doc.thyrocareData?.rate?.b2C || 0;
                 const thyrocareMargin = doc.thyrocareData?.margin || 0;
                 const discount = doc.customPricing?.discount || 0;
@@ -69,7 +69,7 @@ export async function GET(req: NextRequest) {
                     actualMargin: thyrocareMargin - (thyrocareRate - sellingPrice),
                     isActive: doc.isActive !== false,
                     isInThyrocare: doc.isInThyrocare !== false,
-                    customImage: (doc as any).customImage?.url ? (doc as any).customImage : null,
+                    customImage: doc.customImage?.url ? doc.customImage : null,
                 };
             });
 

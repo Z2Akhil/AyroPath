@@ -84,7 +84,6 @@ export async function POST(req: NextRequest) {
       consultationMode,
       appointmentDate,
       appointmentTime,
-      couponCode,
       reportUrls,
       cfOrderId,
       cfPaymentId,
@@ -136,7 +135,7 @@ export async function POST(req: NextRequest) {
     }
 
     const appointmentDateTime = parseAppointmentDateTime(appointmentDate, appointmentTime);
-    const doctorMobile = (doctor as any).mobile || '';
+    const doctorMobile = doctor.mobile || '';
 
     const appointment = await ConsultationAppointment.create({
       doctorId: doctor._id,

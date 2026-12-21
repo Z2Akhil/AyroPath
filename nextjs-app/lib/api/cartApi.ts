@@ -1,3 +1,4 @@
+import type { RequestError } from '@/types/errors';
 import { axiosInstance } from './axiosInstance';
 
 export interface CartItem {
@@ -9,8 +10,7 @@ export interface CartItem {
   sellingPrice?: number;
   discount?: number;
   thyrocareRate?: number;
-  childs?: unknown[];
-  [key: string]: unknown;
+  childs?: { code?: string; id?: string }[];
 }
 
 export interface CartCheckoutPricingPayload {
@@ -35,10 +35,9 @@ interface CartResponse {
     items: CartItem[];
     [key: string]: unknown;
   };
-  [key: string]: unknown;
 }
 
-function getErrorMessage(error: any): string {
+function getErrorMessage(error: RequestError): string {
   if (error.response?.data?.message) {
     return error.response.data.message;
   }
@@ -181,7 +180,9 @@ class CartApi {
     }
   }
 
-  static async getProductWithChilds(productCode: string, _productType: string) {
+  // The lookup endpoint uses only the code. Keep the product type in the public API.
+  static getProductWithChilds(productCode: string, productType: string): Promise<CartItem>;
+  static async getProductWithChilds(productCode: string) {
     try {
       const response = await axiosInstance.get(`/client/products/${productCode}`);
       if (response.data.success && response.data.product) {

@@ -20,6 +20,10 @@ export interface ConsultPayment {
   status: 'pending' | 'paid' | 'failed' | 'not_required';
   amount: number;
   paidAt?: Date;
+  refundId?: string;
+  refundAmount?: number;
+  refundStatus?: 'none' | 'initiated' | 'pending' | 'processed' | 'failed';
+  refundInitiatedAt?: Date;
 }
 
 export interface ConsultationAppointmentDocument extends Document {

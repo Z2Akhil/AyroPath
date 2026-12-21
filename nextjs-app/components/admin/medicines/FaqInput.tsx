@@ -10,7 +10,7 @@ export default function FaqInput() {
   const { fields, append, remove } = useFieldArray({ control, name: 'faqs' });
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
-  const faqErrors = (errors.faqs as any) ?? [];
+  const faqErrors = errors.faqs ?? [];
 
   const addFaq = () => {
     append({ question: '', answer: '' });

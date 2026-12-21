@@ -2,12 +2,11 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import type { AppointmentStats } from '@/types/doctor';
+import { useLoad } from '@/hooks/useLoad';
+import React, { useState, useCallback } from 'react';
 import Link from 'next/link';
-import {
-    CalendarDays, Video, Phone, Clock, CheckCircle,
-    XCircle, IndianRupee, Users, TrendingUp,
-} from 'lucide-react';
+import { CalendarDays, Video, Phone, Clock, IndianRupee, TrendingUp } from 'lucide-react';
 import { useAdminAuth } from '@/providers/AdminAuthProvider';
 import { PERMISSIONS } from '@/lib/constants/permissions';
 import AccessDenied from '@/components/admin/AccessDenied';
@@ -24,8 +23,12 @@ function formatDateTime(dt: string) {
 export default function ConsultationDashboard() {
     const { isAdmin, hasPermission } = useAdminAuth();
     if (!isAdmin && !hasPermission(PERMISSIONS.APPOINTMENTS_VIEW)) return <AccessDenied section="Consultation Dashboard" />;
+    return <DashboardContent />;
+}
 
-    const [stats, setStats]   = useState<any>(null);
+function DashboardContent() {
+
+    const [stats, setStats]   = useState<AppointmentStats | null>(null);
     const [loading, setLoading] = useState(true);
 
     const load = useCallback(async () => {
@@ -40,7 +43,7 @@ export default function ConsultationDashboard() {
         }
     }, []);
 
-    useEffect(() => { load(); }, [load]);
+    useLoad(load);
 
     const byStatus   = stats?.byStatus   || {};
     const upcoming   = stats?.upcoming   || [];
@@ -82,7 +85,7 @@ export default function ConsultationDashboard() {
                 <div className="bg-white rounded-xl border border-gray-100 p-5">
                     <h2 className="text-sm font-semibold text-gray-700 mb-4">Status Breakdown</h2>
                     <div className="space-y-3">
-                        {statusRows.map(({ key, label, color, text, bg }) => {
+                        {statusRows.map(({ key, label, color, text }) => {
                             const count = byStatus[key] || 0;
                             const total = stats?.total || 1;
                             const pct   = Math.round((count / total) * 100);
@@ -140,7 +143,7 @@ export default function ConsultationDashboard() {
                         </div>
                     ) : (
                         <div className="divide-y divide-gray-50">
-                            {upcoming.map((appt: any) => (
+                            {upcoming.map((appt) => (
                                 <div key={appt._id} className="flex items-center justify-between py-2.5 gap-3">
                                     <div className="flex-1 min-w-0">
                                         <p className="text-sm font-medium text-gray-900 truncate">{appt.patientName}</p>
@@ -182,7 +185,7 @@ export default function ConsultationDashboard() {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50">
-                                {topDoctors.map((d: any, i: number) => (
+                                {topDoctors.map((d, i: number) => (
                                     <tr key={d._id} className="py-2">
                                         <td className="py-2.5 pr-4 text-gray-400 font-semibold">{i + 1}</td>
                                         <td className="py-2.5 pr-4 font-medium text-gray-900">{d.doctorName}</td>

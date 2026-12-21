@@ -10,6 +10,7 @@ export interface BlogPost {
   title: string;
   description: string;
   date: string;
+  lastModified?: string;
   readTimeMinutes: number;
   keywords: string[];
   relatedPackageSlug?: string; // e.g. 'thyrocare-aarogyam-c'
@@ -53,6 +54,7 @@ export function getBlogPost(slug: string): BlogPost | null {
     title: data.title || slug,
     description: data.description || "",
     date: data.date || new Date().toISOString().split("T")[0],
+    lastModified: data.updatedAt || data.date,
     readTimeMinutes: parseInt(data.readTimeMinutes || "5", 10),
     keywords: data.keywords ? data.keywords.split(",").map((k) => k.trim()) : [],
     relatedPackageSlug: data.relatedPackageSlug,

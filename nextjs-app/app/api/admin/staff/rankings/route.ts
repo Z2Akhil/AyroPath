@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth } from '@/lib/auth';
 import connectDB from '@/lib/db/mongoose';
 import Order from '@/lib/models/Order';
-import Staff from '@/lib/models/Staff';
+
 
 export async function GET(req: NextRequest) {
     const auth = await adminAuth(req);

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { X, Smartphone, Monitor, Mail, User, Info } from 'lucide-react';
+import { X, Smartphone, Monitor, User, Info } from 'lucide-react';
 
 interface EmailPreviewProps {
     subject: string;

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useFormContext } from 'react-hook-form';
-import { Stethoscope, FlaskConical } from 'lucide-react';
+import { Stethoscope, FlaskConical, type LucideIcon } from 'lucide-react';
 import { MedicineFormValues } from '@/types/medicine';
 import DynamicListInput from '../DynamicListInput';
 
@@ -19,7 +19,7 @@ function Field({ label, children, hint }: { label: string; children: React.React
   );
 }
 
-function SectionCard({ icon: Icon, title, color, children }: { icon: any; title: string; color: string; children: React.ReactNode }) {
+function SectionCard({ icon: Icon, title, color, children }: { icon: LucideIcon; title: string; color: string; children: React.ReactNode }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="flex items-center gap-2.5 px-6 py-4 border-b border-gray-50 bg-gray-50/50">

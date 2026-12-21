@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import NextImage from 'next/image';
+import { useHydrated } from '@/hooks/useHydrated';
+import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
@@ -11,10 +13,9 @@ interface ImagePreviewModalProps {
 }
 
 const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({ imgSrc, name, onClose }) => {
-    const [mounted, setMounted] = useState(false);
+    const mounted = useHydrated();
 
     useEffect(() => {
-        setMounted(true);
         document.body.style.overflow = 'hidden';
         return () => { document.body.style.overflow = ''; };
     }, []);
@@ -39,7 +40,7 @@ const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({ imgSrc, name, onC
                     <X size={18} />
                 </button>
 
-                <img
+                <NextImage unoptimized width={960} height={960}
                     src={imgSrc}
                     loading="lazy"
                     alt={name}

@@ -10,7 +10,7 @@ const adminDashboardApi = {
             throw error;
         }
     },
-    getAnalyticsOverview: async (params: any) => {
+    getAnalyticsOverview: async (params: Record<string, unknown>) => {
         try {
             const response = await adminAxios.get('/admin/analytics/overview', { params });
             return response.data;
@@ -19,7 +19,7 @@ const adminDashboardApi = {
             throw error;
         }
     },
-    getAnalyticsTrends: async (params: any) => {
+    getAnalyticsTrends: async (params: Record<string, unknown>) => {
         try {
             const response = await adminAxios.get('/admin/analytics/trends', { params });
             return response.data;

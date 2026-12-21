@@ -108,7 +108,7 @@ export interface CartContextType {
   // ── Thyrocare cart (backend-synced) ───────────────────────────────────────
   cart: Cart;
   loading: boolean;
-  addToCart: (item: any) => Promise<{ success: boolean; message: string }>;
+  addToCart: (item: Product) => Promise<{ success: boolean; message: string }>;
   removeFromCart: (productCode: string, productType: string) => Promise<{ success: boolean; message: string }>;
   updateQuantity: (productCode: string, productType: string, quantity: number) => Promise<{ success: boolean; message: string }>;
   clearCart: () => Promise<{ success: boolean; message: string }>;
@@ -142,6 +142,14 @@ export interface Admin {
 }
 
 export interface Product {
+  isInThyrocare?: boolean;
+  bookedCount?: number;
+  imageMaster?: { imgLocations?: string }[];
+  isActive?: boolean;
+  customPricing?: CatalogRecord['customPricing'];
+  customImage?: { url: string; publicId?: string } | null;
+  imageLocation?: string | null;
+  thyrocareData?: Omit<CatalogRecord['thyrocareData'], 'imageLocation'> & { imageLocation?: string | null } | null;
   code: string;
   name: string;
   type: string;
@@ -154,7 +162,7 @@ export interface Product {
   discount?: number;
   testCount?: number;
   fasting?: string;
-  childs?: any[];
+  childs?: { code?: string; id?: string; name?: string; type?: string; groupName?: string }[];
   originalPrice?: number; // UI helper
 }
 
@@ -185,4 +193,19 @@ export interface ToastContextType {
   error: (message: string, duration?: number) => void;
   warning: (message: string, duration?: number) => void;
   info: (message: string, duration?: number) => void;
+}
+export type CatalogRecord = Pick<import('@/lib/models/Profile').IProfile,
+  'name' | 'code' | 'customPricing' | 'customImage' | 'thyrocareData' | 'isFeatured' | 'featuredOrder'> & {
+  type: string;
+  isActive?: boolean;
+  imageLocation?: string;
+  imageMaster?: Product['imageMaster'];
+};
+
+export interface RawCatalogProduct extends Record<string, unknown> {
+  name: string;
+  code: string;
+  type: string;
+  rate?: Record<string, string | number>;
+  childs?: string | Product['childs'];
 }

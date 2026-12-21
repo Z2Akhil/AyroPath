@@ -1,3 +1,4 @@
+import type { IOrderReport } from '@/lib/models/Order';
 import axios from 'axios';
 import Order, { OrderDocument } from '../models/Order';
 import { ThyrocareService } from './thyrocare';
@@ -110,7 +111,7 @@ export class OrderStatusSyncService {
 
                 let newStatus     = oldStatus;
                 let statusChanged = false;
-                const reportUrls: any[] = [];
+                const reportUrls: Pick<IOrderReport, 'leadId' | 'reportUrl' | 'beneficiaryName'>[] = [];
 
                 if (thyrocareResponse.response === 'Success') {
                     // Extract raw status string
@@ -119,7 +120,7 @@ export class OrderStatusSyncService {
                         rawThyrocareStatus = thyrocareResponse.orderMaster[0].status ?? '';
 
                         // Extract report URLs from benMaster
-                        const benMaster: any[] = thyrocareResponse.benMaster ?? [];
+                        const benMaster: Record<string, string>[] = thyrocareResponse.benMaster ?? [];
                         for (const ben of benMaster) {
                             reportUrls.push({
                                 beneficiaryName: ben.name,
@@ -164,7 +165,7 @@ export class OrderStatusSyncService {
                     // Save available report URLs regardless of status change
                     for (const report of reportUrls) {
                         if (report.reportUrl) {
-                            await (order as any).addReport(
+                            await order.addReport(
                                 report.beneficiaryName,
                                 report.leadId,
                                 report.reportUrl
@@ -189,7 +190,8 @@ export class OrderStatusSyncService {
             });
 
             return result;
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as Error;
             console.error('❌ Failed to sync order:', error);
             return {
                 success:       false,
@@ -215,7 +217,7 @@ export class OrderStatusSyncService {
             ],
         }).select('_id');
 
-        const results: any[] = [];
+        const results: { success: boolean; statusChanged: boolean }[] = [];
         for (const order of orders) {
             results.push(await this.syncOrderStatus(order._id.toString()));
         }

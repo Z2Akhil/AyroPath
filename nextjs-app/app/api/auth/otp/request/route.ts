@@ -7,7 +7,7 @@ import { generateOTP, getExpiryTime } from '@/lib/utils/otp';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { mobileNumber, email, purpose = 'verification' } = body;
+    const { mobileNumber, purpose = 'verification' } = body;
 
     if (!mobileNumber) {
       return NextResponse.json(
@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
 
     // Send OTP via MessageCentral
     const smsResult = await SMSService.sendOTP(mobileNumber, otp, { purpose });
-    
+
     if (!smsResult.success) {
       return NextResponse.json(
         { success: false, message: smsResult.message },

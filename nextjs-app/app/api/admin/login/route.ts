@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
         }
 
         // Step 1: Check if admin exists in our database
-        const existingAdmin = await (Admin as any).findByUsername(username);
+        const existingAdmin = await Admin.findByUsername(username);
 
         // Step 2: Fast path — reuse a live session without a Thyrocare round-trip.
         //
@@ -55,7 +55,8 @@ export async function POST(req: NextRequest) {
         // on genuinely bad credentials it returns 401.
         return await handleThyroCareLogin(req, startTime, ipAddress, userAgent, username, password);
 
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         console.error('Admin login API error:', error);
         return NextResponse.json({
             success: false,

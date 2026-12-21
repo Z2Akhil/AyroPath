@@ -1,5 +1,7 @@
 'use client';
 
+import type { Medicine } from '@/types/medicine';
+import NextImage from 'next/image';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, X, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -14,14 +16,18 @@ interface Props {
 export default function MedicineSearchBar({ defaultValue = '', onSearch, placeholder = 'Search medicines by name, composition, manufacturer...' }: Props) {
   const router = useRouter();
   const [query, setQuery] = useState(defaultValue);
-  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [suggestions, setSuggestions] = useState<Medicine[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
 
-  useEffect(() => { setQuery(defaultValue); }, [defaultValue]);
+  const [previousDefaultValue, setPreviousDefaultValue] = useState(defaultValue);
+  if (previousDefaultValue !== defaultValue) {
+    setPreviousDefaultValue(defaultValue);
+    setQuery(defaultValue);
+  }
 
   const fetchSuggestions = useCallback(async (q: string) => {
     if (q.trim().length < 2) { setSuggestions([]); setShowDropdown(false); return; }
@@ -117,7 +123,7 @@ export default function MedicineSearchBar({ defaultValue = '', onSearch, placeho
               className="w-full flex items-center gap-3 px-4 py-3 hover:bg-teal-50 text-left transition-colors border-b border-gray-50 last:border-0"
             >
               {med.thumbnail?.url ? (
-                <img src={med.thumbnail.url} alt={med.name} className="w-8 h-8 object-contain rounded-lg flex-shrink-0" />
+                <NextImage unoptimized width={32} height={32} loading="eager" src={med.thumbnail.url} alt={med.name} className="w-8 h-8 object-contain rounded-lg flex-shrink-0" />
               ) : (
                 <div className="w-8 h-8 rounded-lg bg-teal-50 flex items-center justify-center flex-shrink-0">
                   <span className="text-xs font-bold text-teal-500">{med.name[0]}</span>

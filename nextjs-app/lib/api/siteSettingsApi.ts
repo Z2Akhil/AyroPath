@@ -10,7 +10,7 @@ export const fetchSiteSettings = async (): Promise<SiteSettings | null> => {
     } else {
       return null;
     }
-  } catch (error) {
+  } catch {
     return null;
   }
 };

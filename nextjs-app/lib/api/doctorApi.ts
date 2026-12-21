@@ -1,5 +1,5 @@
 import { doctorAxios } from './doctorAxios';
-import { DoctorPortalAppointment } from '@/types/doctor';
+import { DoctorPortalAppointment, type PrescriptionMedicine } from '@/types/doctor';
 
 export const doctorApi = {
     getProfile: async () => {
@@ -22,7 +22,7 @@ export const doctorApi = {
         return data as { success: boolean; appointment: DoctorPortalAppointment };
     },
 
-    savePrescription: async (id: string, prescription: { medicines: any[]; notes: string }) => {
+    savePrescription: async (id: string, prescription: { medicines: PrescriptionMedicine[]; notes: string }) => {
         const { data } = await doctorAxios.patch(`/doctor/appointments/${id}`, { prescription });
         return data as { success: boolean; appointment: DoctorPortalAppointment };
     },

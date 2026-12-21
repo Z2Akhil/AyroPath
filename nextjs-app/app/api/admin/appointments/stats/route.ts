@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
                 ]),
             ]);
 
-        const statusMap = Object.fromEntries(byStatus.map((b: any) => [b._id, b.count]));
+        const statusMap = Object.fromEntries(byStatus.map((b) => [b._id, b.count]));
 
         return NextResponse.json({
             success: true,
@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
                 },
                 upcoming,
                 topDoctors,
-                byMode: Object.fromEntries(modeAgg.map((m: any) => [m._id, m.count])),
+                byMode: Object.fromEntries(modeAgg.map((m) => [m._id, m.count])),
             },
         });
     } catch (error) {

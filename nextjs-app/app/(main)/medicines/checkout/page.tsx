@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useEffect, useState } from 'react';
+import { useHydrated } from '@/hooks/useHydrated';
+import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ShieldCheck, ArrowLeft, ShoppingCart } from 'lucide-react';
@@ -13,9 +14,8 @@ export default function MedicineCheckoutPage() {
   const router = useRouter();
   const { user, loading: userLoading } = useUser();
   const { medicineCart } = useCart();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
 
-  useEffect(() => { setMounted(true); }, []);
 
   useEffect(() => {
     if (!mounted) return;

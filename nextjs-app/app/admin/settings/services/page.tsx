@@ -2,6 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
+import type { RequestError } from '@/types/errors';
 import React, { useState, useEffect } from 'react';
 import { Pill, FlaskConical, Stethoscope, Truck, Save, Loader2, CheckCircle2, AlertCircle, Info } from 'lucide-react';
 import { adminAxios } from '@/lib/api/adminAxios';
@@ -43,7 +44,8 @@ const ServiceSettingsPage = () => {
       fd.append('medicineCourierCharge', String(courierCharge));
       await adminAxios.put('/settings', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
       showNotification('success', 'Courier charge saved successfully!');
-    } catch (err: any) {
+    } catch (cause: unknown) {
+      const err = cause as RequestError;
       showNotification('error', err.response?.data?.message || 'Failed to save. Please try again.');
     } finally {
       setSaving(false);

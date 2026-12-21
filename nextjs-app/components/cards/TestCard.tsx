@@ -1,5 +1,6 @@
 "use client";
 
+import type { Product } from '@/types';
 import React from "react";
 import Link from "next/link";
 import { getProductDisplayPrice } from "@/lib/productUtils";
@@ -7,7 +8,7 @@ import { slugify } from "@/lib/slugify";
 import AddToCartWithValidation from "./AddToCartWithValidation";
 
 interface TestCardProps {
-  test: any;
+  test: Product;
 }
 
 const CATEGORY_STYLES: Record<string, { border: string; chip: string }> = {
@@ -92,9 +93,9 @@ const TestCard: React.FC<TestCardProps> = ({ test }) => {
         />
 
         {/* Booked count */}
-        {bookedCount && parseInt(bookedCount) > 0 && (
+        {bookedCount && parseInt(String(bookedCount)) > 0 && (
           <p className="text-[10px] text-gray-400 text-center">
-            ✓ {parseInt(bookedCount).toLocaleString()} patients booked
+            ✓ {parseInt(String(bookedCount)).toLocaleString()} patients booked
           </p>
         )}
       </div>

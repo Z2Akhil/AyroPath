@@ -56,7 +56,7 @@ export async function createPaymentLink(input: CreatePaymentLinkInput): Promise<
   const hours = input.expiryHours ?? 48;
   const expiresAt = new Date(Date.now() + hours * 60 * 60 * 1000);
 
-  const body: any = {
+  const body: Record<string, unknown> = {
     link_id:       sanitizeLinkId(input.linkId),
     link_amount:   Number(input.amount.toFixed(2)),
     link_currency: 'INR',
@@ -94,7 +94,8 @@ export async function createPaymentLink(input: CreatePaymentLinkInput): Promise<
       url: json.link_url,
       expiresAt,
     };
-  } catch (err: any) {
+  } catch (cause: unknown) {
+    const err = cause as Error;
     console.error('[Cashfree link] create error:', err);
     return { success: false, error: err.message };
   }

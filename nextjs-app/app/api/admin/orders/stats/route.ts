@@ -113,7 +113,7 @@ export async function GET(req: NextRequest) {
             }
         });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Order stats fetch error:', error);
         return NextResponse.json({ success: false, error: 'Failed to fetch order statistics' }, { status: 500 });
     }

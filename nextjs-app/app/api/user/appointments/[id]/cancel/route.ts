@@ -64,7 +64,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!claimed) return NextResponse.json({ success: false, error: 'Appointment already processed' }, { status: 409 });
 
   let refundInitiated = false;
-  const payment  = appt.payment as any;
+  const payment  = appt.payment;
   const isPaid   = payment?.status === 'paid' && payment?.cfOrderId && (appt.finalAmount || 0) > 0;
   const noRefund = payment?.refundId;
 

@@ -1,10 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/db/mongoose';
 import Profile from '@/lib/models/Profile';
 import Test from '@/lib/models/Test';
 import Offer from '@/lib/models/Offer';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     await connectToDatabase();
 

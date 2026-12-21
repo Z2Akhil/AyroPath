@@ -5,30 +5,11 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { BadgeCheck, Zap, Star, ChevronRight } from 'lucide-react';
 import { Doctor } from '@/types/doctor';
-
-// ─── Specialty slug → display name map ────────────────────────────────────────
-
-const SLUG_TO_SPECIALIZATION: Record<string, string> = {
-  'general-physician': 'General Physician',
-  'dermatologist': 'Dermatologist',
-  'pediatrician': 'Pediatrician',
-  'gynecologist-obstetrician': 'Gynecologist / Obstetrician',
-  'cardiologist': 'Cardiologist',
-  'psychiatrist-psychologist': 'Psychiatrist / Psychologist',
-  'orthopedic-surgeon': 'Orthopedic Surgeon',
-  'ent-specialist': 'ENT Specialist',
-  'neurologist': 'Neurologist',
-  'gastroenterologist': 'Gastroenterologist',
-  'endocrinologist': 'Endocrinologist',
-  'urologist': 'Urologist',
-  'ophthalmologist': 'Ophthalmologist',
-  'dentist': 'Dentist',
-  'oncologist': 'Oncologist',
-  'pulmonologist': 'Pulmonologist',
-};
+import { SPECIALTY_BY_SLUG } from '@/lib/constants/specialties';
 
 function slugToSpecialization(slug: string): string {
-  if (SLUG_TO_SPECIALIZATION[slug]) return SLUG_TO_SPECIALIZATION[slug];
+  const name = SPECIALTY_BY_SLUG.get(slug);
+  if (name) return name;
   return slug
     .split('-')
     .map((w) => (w.length > 0 ? w[0].toUpperCase() + w.slice(1) : w))
@@ -254,9 +235,14 @@ export default function SpecialtyPage({
 
   const isAll = specialty === 'all';
 
-  useEffect(() => {
+  const [previousSpecialty, setPreviousSpecialty] = useState(specialty);
+  if (specialty !== previousSpecialty) {
+    setPreviousSpecialty(specialty);
     setLoading(true);
     setError('');
+  }
+
+  useEffect(() => {
     const url = isAll
       ? '/api/doctors'
       : `/api/doctors?specialty=${encodeURIComponent(specialization)}`;

@@ -25,8 +25,7 @@ export default function DoctorAppointmentsPage() {
     const limit = 20;
 
     useEffect(() => {
-        setLoading(true);
-        const params: Record<string, any> = { page, limit };
+        const params: Record<string, unknown> = { page, limit };
         if (status !== 'all') params.status = status;
         if (date) params.date = date;
 
@@ -50,7 +49,7 @@ export default function DoctorAppointmentsPage() {
             <div className="flex flex-wrap gap-3 mb-5">
                 <select
                     value={status}
-                    onChange={e => { setStatus(e.target.value); setPage(1); }}
+                    onChange={e => { if (status !== e.target.value || page !== 1) setLoading(true); setStatus(e.target.value); setPage(1); }}
                     className="text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500"
                 >
                     {STATUS_OPTIONS.map(s => (
@@ -60,11 +59,11 @@ export default function DoctorAppointmentsPage() {
                 <input
                     type="date"
                     value={date}
-                    onChange={e => { setDate(e.target.value); setPage(1); }}
+                    onChange={e => { setLoading(true); setDate(e.target.value); setPage(1); }}
                     className="text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
                 {date && (
-                    <button onClick={() => { setDate(''); setPage(1); }} className="text-sm text-gray-500 hover:text-gray-700 underline">
+                    <button onClick={() => { setLoading(true); setDate(''); setPage(1); }} className="text-sm text-gray-500 hover:text-gray-700 underline">
                         Clear date
                     </button>
                 )}
@@ -109,7 +108,7 @@ export default function DoctorAppointmentsPage() {
                     <div className="flex items-center justify-between mt-6">
                         <button
                             disabled={page === 1}
-                            onClick={() => setPage(p => p - 1)}
+                            onClick={() => { setLoading(true); setPage(p => p - 1); }}
                             className="text-sm text-gray-600 hover:text-gray-900 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                             ← Previous
@@ -117,7 +116,7 @@ export default function DoctorAppointmentsPage() {
                         <span className="text-sm text-gray-500">Page {page} of {Math.ceil(total / limit) || 1}</span>
                         <button
                             disabled={page * limit >= total}
-                            onClick={() => setPage(p => p + 1)}
+                            onClick={() => { setLoading(true); setPage(p => p + 1); }}
                             className="text-sm text-gray-600 hover:text-gray-900 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                             Next →

@@ -1,3 +1,4 @@
+import type { OrderBeneficiary } from '@/types/admin';
 import { axiosInstance } from "./axiosInstance";
 
 export interface OrderPackage {
@@ -46,7 +47,7 @@ export interface Order {
     thyrocare?: OrderThyrocare;
     reports?: OrderReport[];
     reportsHardcopy?: 'Y' | 'N';
-    beneficiaries?: any[];
+    beneficiaries?: OrderBeneficiary[];
     payment?: OrderPayment;
     createdAt?: string;
     updatedAt?: string;

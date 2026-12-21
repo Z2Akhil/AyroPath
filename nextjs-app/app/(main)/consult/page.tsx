@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, CheckCircle, Video, Phone, ChevronRight, Star, Users, Smile } from 'lucide-react';
+import { CheckCircle, Video, Phone, ChevronRight, Star, Users, Smile } from 'lucide-react';
 import connectToDatabase from '@/lib/db/mongoose';
 import Doctor from '@/lib/models/Doctor';
 import ConsultFAQ from './ConsultFAQ';
@@ -74,7 +74,7 @@ function DoctorAvatar({ name, photo }: { name: string; photo?: { url: string } |
 
 // ─── Doctor card (horizontal list style like Apollo) ──────────────────────────
 
-function DoctorCard({ doc }: { doc: any }) {
+function DoctorCard({ doc }: { doc: import('@/types/doctor').Doctor }) {
   return (
     <Link
       href={`/consult/book/${doc.slug}`}
@@ -253,7 +253,7 @@ export default async function ConsultPage() {
             <>
               {/* Mobile: horizontal scroll */}
               <div className="sm:hidden flex gap-3 overflow-x-auto pb-3 -mx-4 px-4 scrollbar-hide snap-x snap-mandatory">
-                {doctors.map((doc: any) => (
+                {doctors.map((doc) => (
                   <div key={doc.slug} className="snap-start shrink-0 w-72">
                     <DoctorCard doc={doc} />
                   </div>
@@ -261,7 +261,7 @@ export default async function ConsultPage() {
               </div>
               {/* Desktop: 3-col grid */}
               <div className="hidden sm:grid grid-cols-2 lg:grid-cols-3 gap-4">
-                {doctors.map((doc: any) => (
+                {doctors.map((doc) => (
                   <DoctorCard key={doc.slug} doc={doc} />
                 ))}
               </div>

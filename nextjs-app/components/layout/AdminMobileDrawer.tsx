@@ -32,8 +32,8 @@ const AdminMobileDrawer: React.FC<MobileDrawerProps> = ({
     if (!open) return null;
 
     const displayName = isStaff
-        ? ((user as any)?.name?.split(' ')[0] || 'Staff')
-        : ((user as any)?.adminProfile?.name?.split(' ')[0] || 'Admin');
+        ? (user?.name?.split(' ')[0] || 'Staff')
+        : (user?.adminProfile?.name?.split(' ')[0] || 'Admin');
 
     const initial = displayName[0]?.toUpperCase() || 'A';
     const roleLabel = isAdmin ? 'Admin Dashboard' : 'Staff Portal';

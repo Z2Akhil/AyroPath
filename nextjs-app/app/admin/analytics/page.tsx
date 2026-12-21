@@ -2,23 +2,14 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import adminDashboardApi from '@/lib/api/adminDashboardApi';
 import MetricCard from '@/components/admin/analytics/MetricCard';
 import AnalyticsChart from '@/components/admin/analytics/AnalyticsChart';
 import DateRangePicker from '@/components/admin/analytics/DateRangePicker';
-import {
-    ShoppingCart,
-    Users,
-    TrendingUp,
-    Package,
-    CheckCircle,
-    Clock,
-    IndianRupee,
-    LayoutDashboard
-} from 'lucide-react';
+import { ShoppingCart, Users, TrendingUp, Package, CheckCircle, Clock, IndianRupee } from 'lucide-react';
 import { useAdminAuth } from '@/providers/AdminAuthProvider';
-import { PERMISSIONS } from '@/lib/constants/permissions';
+
 import AccessDenied from '@/components/admin/AccessDenied';
 
 const AnalyticsPage = () => {
@@ -28,14 +19,8 @@ const AnalyticsPage = () => {
     const [error, setError] = useState('');
 
     // Analytics data states
-    const [overviewData, setOverviewData] = useState<any>(null);
-    const [trendsData, setTrendsData] = useState<any>(null);
-
-    // Date range states
-    const [dateRange, setDateRange] = useState({
-        startDate: '',
-        endDate: ''
-    });
+    const [overviewData, setOverviewData] = useState<AnalyticsOverview | null>(null);
+    const [trendsData, setTrendsData] = useState<AnalyticsTrends | null>(null);
 
     // Generate mock data for development/fallback
     const generateMockData = useCallback(() => {
@@ -115,7 +100,8 @@ const AnalyticsPage = () => {
                 throw new Error(data.message || 'Failed to fetch analytics overview');
             }
 
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as Error;
             console.error('Error fetching analytics overview:', err);
             setError(`Notice: Using demo data. (${err.message || 'API connection failed'})`);
 
@@ -157,7 +143,6 @@ const AnalyticsPage = () => {
 
     // Handle date range change
     const handleDateChange = (startDate: string, endDate: string) => {
-        setDateRange({ startDate, endDate });
         fetchAnalyticsOverview(startDate, endDate);
         fetchAnalyticsTrends(startDate, endDate);
     };
@@ -168,14 +153,14 @@ const AnalyticsPage = () => {
         Object.entries(overviewData.orderStatus).map(([status, count]) => ({
             name: status,
             value: count
-        })).filter((item: any) => item.value > 0) : [];
+        })).filter((item) => item.value > 0) : [];
 
     // Prepare Thyrocare status data for bar chart
     const thyrocareStatusData = overviewData?.thyrocareStatus ?
         Object.entries(overviewData.thyrocareStatus).map(([status, count]) => ({
             name: status.replace(/_/g, ' '),
             count: count
-        })).filter((item: any) => item.count > 0) : [];
+        })).filter((item) => item.count > 0) : [];
 
     // Prepare trends data
     const orderTrendsData = trendsData?.orderTrends || [];
@@ -363,3 +348,14 @@ const AnalyticsPage = () => {
 };
 
 export default AnalyticsPage;
+
+interface AnalyticsOverview {
+    metrics: Record<string, number>;
+    orderStatus: Record<string, number>;
+    thyrocareStatus: Record<string, number>;
+}
+
+interface AnalyticsTrends {
+    orderTrends: Record<string, string | number>[];
+    userTrends: Record<string, string | number>[];
+}

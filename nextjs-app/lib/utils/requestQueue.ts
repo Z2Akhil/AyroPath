@@ -1,5 +1,5 @@
 export class RequestQueue {
-    private queue: any[] = [];
+    private queue: { fn: () => Promise<unknown>; resolve: (value: unknown) => void; reject: (error: unknown) => void; enqueuedAt: number }[] = [];
     private processing = false;
     private concurrency: number;
     private minDelay: number;
@@ -18,7 +18,7 @@ export class RequestQueue {
         this.minDelay = options.minDelay || 5000;
     }
 
-    async enqueue<T>(fn: () => Promise<T>, options: any = {}): Promise<T> {
+    async enqueue<T>(fn: () => Promise<T>, options: { priority?: string; metadata?: unknown } = {}): Promise<T> {
         return new Promise((resolve, reject) => {
             const request = {
                 fn,
@@ -47,7 +47,7 @@ export class RequestQueue {
 
         this.processing = true;
         while (this.queue.length > 0) {
-            const request = this.queue.shift();
+            const request = this.queue.shift()!;
             this.stats.queueSize = this.queue.length;
 
             try {
@@ -67,7 +67,7 @@ export class RequestQueue {
                 this.stats.lastProcessedTime = new Date();
                 this.lastProcessed = Date.now();
                 request.resolve(result);
-            } catch (error: any) {
+            } catch (error: unknown) {
                 this.stats.totalFailed++;
                 request.reject(error);
             }

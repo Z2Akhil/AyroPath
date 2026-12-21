@@ -30,12 +30,14 @@ export default function PrescriptionUploadPage() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Prefill contact once the user is known
-  React.useEffect(() => {
+  const [previousUser, setPreviousUser] = useState<typeof user>(null);
+  if (user !== previousUser) {
+    setPreviousUser(user);
     if (user) {
       setMobile(prev => prev || user.mobileNumber || '');
       setEmail(prev => prev || user.email || '');
     }
-  }, [user]);
+  }
 
   const addFiles = (incoming: FileList | null) => {
     if (!incoming) return;

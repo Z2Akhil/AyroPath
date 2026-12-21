@@ -32,7 +32,7 @@ export async function POST(
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
     }
 
-    const order = await MedicineOrder.findOne({ orderId, userId: (user as any)._id });
+    const order = await MedicineOrder.findOne({ orderId, userId: user._id });
     if (!order) {
       return NextResponse.json({ success: false, message: 'Order not found' }, { status: 404 });
     }
@@ -50,22 +50,22 @@ export async function POST(
     }
 
     const newPrescriptions = prescriptions
-      .filter((p: any) => p?.url && p?.publicId)
-      .map((p: any) => ({ url: p.url, publicId: p.publicId, uploadedAt: new Date() }));
+      .filter((p) => p?.url && p?.publicId)
+      .map((p) => ({ url: p.url, publicId: p.publicId, uploadedAt: new Date() }));
 
     if (newPrescriptions.length === 0) {
       return NextResponse.json({ success: false, message: 'Invalid prescription data' }, { status: 400 });
     }
 
     // Append to existing prescriptions (user may upload in multiple rounds)
-    (order as any).prescriptions = [...((order as any).prescriptions ?? []), ...newPrescriptions];
+    order.prescriptions = [...(order.prescriptions ?? []), ...newPrescriptions];
 
     await order.save();
 
     return NextResponse.json({
       success: true,
       message: 'Prescription submitted. Our team will verify and process your order shortly.',
-      data: { prescriptions: (order as any).prescriptions },
+      data: { prescriptions: order.prescriptions },
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to submit prescription';

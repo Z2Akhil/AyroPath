@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
     const limit  = Math.min(50, parseInt(searchParams.get('limit') || '20'));
     const status = searchParams.get('status'); // 'pending' | 'done' | null (all)
 
-    const query: any = {};
+    const query: Record<string, unknown> = {};
     if (status === 'pending' || status === 'done') query.status = status;
 
     const skip = (page - 1) * limit;

@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { useLoad } from '@/hooks/useLoad';
+import { useCallback, createContext, useContext, useState, ReactNode } from 'react';
 import { fetchSiteSettings } from '@/lib/api/siteSettingsApi';
 import { SiteSettings, SiteSettingsContextType } from '@/types';
 
@@ -23,7 +24,7 @@ export const SiteSettingsProvider = ({ children }: SiteSettingsProviderProps) =>
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchSettings = async () => {
+  const fetchSettings = useCallback(async () => {
     try {
       setLoading(true);
       const data = await fetchSiteSettings();
@@ -33,16 +34,13 @@ export const SiteSettingsProvider = ({ children }: SiteSettingsProviderProps) =>
       } else {
         setError('Failed to load site settings');
       }
-    } catch (err) {
+    } catch {
       setError('Failed to load site settings');
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchSettings();
   }, []);
+  useLoad(fetchSettings);
 
   const refreshSettings = async () => {
     await fetchSettings();

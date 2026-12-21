@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useStaffAuth } from '@/providers/StaffAuthProvider';
-import { PERMISSIONS, Permission, PERMISSION_LABELS } from '@/lib/constants/permissions';
+import { PERMISSIONS, Permission } from '@/lib/constants/permissions';
 
 const MODULE_CARDS: { label: string; href: string; permission: Permission; description: string; color: string }[] = [
     { label: 'Orders',    href: '/staff/orders',    permission: PERMISSIONS.ORDERS_VIEW,    description: 'View and manage lab test orders',    color: 'blue' },

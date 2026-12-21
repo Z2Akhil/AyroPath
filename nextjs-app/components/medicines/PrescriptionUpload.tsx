@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useCallback, useRef } from 'react';
+import NextImage from 'next/image';
+import React, { useState, useRef } from 'react';
 import { Upload, X, FileText, Image as ImageIcon, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
 import medicineOrderApi from '@/lib/api/medicineOrderApi';
 import type { UploadedPrescription } from '@/types/medicineOrder';
@@ -52,11 +53,11 @@ export default function PrescriptionUpload({ value, onChange }: Props) {
     Array.from(files).forEach(uploadFile);
   };
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
+  const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragging(false);
     handleFiles(e.dataTransfer.files);
-  }, [value]);
+  };
 
   const handleDragOver = (e: React.DragEvent) => { e.preventDefault(); setDragging(true); };
   const handleDragLeave = () => setDragging(false);
@@ -133,7 +134,7 @@ export default function PrescriptionUpload({ value, onChange }: Props) {
               </div>
               {p.fileType !== 'application/pdf' && (
                 <a href={p.url} target="_blank" rel="noreferrer" className="flex-shrink-0">
-                  <img src={p.url} alt="preview" className="w-10 h-10 object-cover rounded-lg border border-green-200" />
+                  <NextImage unoptimized width={40} height={40} loading="eager" src={p.url} alt="preview" className="w-10 h-10 object-cover rounded-lg border border-green-200" />
                 </a>
               )}
               <button

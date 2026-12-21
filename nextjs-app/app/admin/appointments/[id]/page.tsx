@@ -2,13 +2,12 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import type { AdminAppointment } from '@/types/doctor';
+import { useDeadlineClock } from '@/hooks/useDeadlineClock';
+import { useLoad } from '@/hooks/useLoad';
+import React, { useState, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import {
-    ArrowLeft, Calendar, Clock, User, Phone, Mail, Video, Headphones,
-    IndianRupee, CheckCircle, XCircle, AlertCircle, FileText, Pill,
-    Loader2, RefreshCw,
-} from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, Phone, Mail, Video, Headphones, IndianRupee, CheckCircle, XCircle, AlertCircle, FileText, Pill, Loader2, RefreshCw } from 'lucide-react';
 import { useAdminAuth } from '@/providers/AdminAuthProvider';
 import { PERMISSIONS } from '@/lib/constants/permissions';
 import AccessDenied from '@/components/admin/AccessDenied';
@@ -98,9 +97,11 @@ export default function AppointmentDetailPage() {
     const router = useRouter();
     const id = params?.id as string;
 
-    const [appt, setAppt] = useState<any>(null);
+    const [appt, setAppt] = useState<AdminAppointment | null>(null);
     const [loading, setLoading] = useState(true);
     const [updating, setUpdating] = useState(false);
+    const slotEnd = appt ? new Date(appt.appointmentDateTime).getTime() + 30 * 60 * 1000 : Infinity;
+    const now = useDeadlineClock([slotEnd + 1]);
     const [error, setError] = useState<string | null>(null);
 
     const canView = isAdmin || hasPermission(PERMISSIONS.APPOINTMENTS_VIEW);
@@ -121,7 +122,7 @@ export default function AppointmentDetailPage() {
         }
     }, [id]);
 
-    useEffect(() => { fetch(); }, [fetch]);
+    useLoad(fetch);
 
     const updateStatus = async (status: 'confirmed' | 'completed' | 'cancelled') => {
         setUpdating(true);
@@ -154,7 +155,7 @@ export default function AppointmentDetailPage() {
     );
 
     const slotExpired  = ['pending', 'confirmed'].includes(appt.status) &&
-                         new Date(appt.appointmentDateTime).getTime() + 30 * 60 * 1000 < Date.now();
+                         slotEnd < now;
     const displayStatus = slotExpired ? 'expired' : appt.status;
     const statusCfg  = STATUS_CONFIG[displayStatus] || STATUS_CONFIG.pending;
     const StatusIcon = statusCfg.icon;
@@ -232,8 +233,8 @@ export default function AppointmentDetailPage() {
                      appt.payment?.status === 'paid' &&
                      appt.finalAmount > 0 &&
                      !appt.payment?.refundId &&
-                     (appt.payment as any)?.refundStatus !== 'initiated' &&
-                     (appt.payment as any)?.refundStatus !== 'processed' && (
+                     appt.payment?.refundStatus !== 'initiated' &&
+                     appt.payment?.refundStatus !== 'processed' && (
                         <div className="pt-2">
                             <RefundButton apptId={appt._id} />
                         </div>
@@ -264,8 +265,8 @@ export default function AppointmentDetailPage() {
                         {transitions.length === 0
                             ? 'No further status changes available.'
                             : canEdit ? 'Update appointment status:' : 'Read-only — no edit permission.'}
-                        {appt.status === 'refunded' || (appt.payment as any)?.refundStatus === 'initiated' || (appt.payment as any)?.refundStatus === 'processed' ? (
-                          <p className="text-xs text-green-600 font-medium mt-2">Refund {(appt.payment as any)?.refundStatus || 'initiated'} — credit within 5–7 business days</p>
+                        {appt.status === 'refunded' || appt.payment?.refundStatus === 'initiated' || appt.payment?.refundStatus === 'processed' ? (
+                          <p className="text-xs text-green-600 font-medium mt-2">Refund {appt.payment?.refundStatus || 'initiated'} — credit within 5–7 business days</p>
                         ) : null}
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -294,7 +295,7 @@ export default function AppointmentDetailPage() {
             {appt.reportUrls?.length > 0 && (
                 <Section title="Uploaded Reports">
                     <div className="flex flex-wrap gap-3">
-                        {appt.reportUrls.map((r: any, i: number) => (
+                        {appt.reportUrls.map((r, i: number) => (
                             <a key={i} href={r.url} target="_blank" rel="noreferrer"
                                className="flex items-center gap-2 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-blue-600 hover:bg-gray-100">
                                 <FileText className="w-4 h-4" /> Report {i + 1}
@@ -313,7 +314,7 @@ export default function AppointmentDetailPage() {
                     )}
                     {appt.prescription.medicines?.length > 0 && (
                         <div className="space-y-2">
-                            {appt.prescription.medicines.map((m: any, i: number) => (
+                            {appt.prescription.medicines.map((m, i: number) => (
                                 <div key={i} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
                                     <Pill className="w-4 h-4 text-blue-500 mt-0.5 shrink-0" />
                                     <div className="text-sm">

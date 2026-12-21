@@ -211,7 +211,7 @@ const ProfileCompletionStep: React.FC<ProfileCompletionStepProps> = ({
                         />
                     </div>
                     <p className="text-xs text-gray-500 mt-1">
-                        We'll use this for important notifications and password recovery
+                        We&apos;ll use this for important notifications and password recovery
                     </p>
                 </div>
             )}

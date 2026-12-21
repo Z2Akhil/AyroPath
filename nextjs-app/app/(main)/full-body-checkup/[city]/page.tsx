@@ -82,7 +82,7 @@ export default async function CityCheckupPage({
     .limit(6)
     .lean();
 
-  const packages = (topPackages as any[]).map((p) => ({
+  const packages = topPackages.map((p) => ({
     code: p.code,
     name: p.name,
     type: p.type,

@@ -76,7 +76,7 @@ function buildTargetAudience(name: string): string[] {
 }
 
 // ─── Helper: Package-specific FAQ additions ──────────────────────────────────
-function buildExtraFaqs(name: string, displayPrice: number): Array<{ q: string; a: string }> {
+function buildExtraFaqs(name: string): Array<{ q: string; a: string }> {
     const n = name.toLowerCase();
     const extra: Array<{ q: string; a: string }> = [];
 
@@ -178,7 +178,7 @@ function buildFaqItems(product: Product, displayPrice: number) {
         },
     ];
 
-    return [...core, ...buildExtraFaqs(product.name, displayPrice)];
+    return [...core, ...buildExtraFaqs(product.name)];
 }
 
 // ─── Helper: Long-form description ──────────────────────────────────────────

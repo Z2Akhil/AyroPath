@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
     const maxPrice    = parseFloat(searchParams.get('maxPrice') ?? '0');
 
     // Build MongoDB filter
-    const filter: Record<string, any> = {
+    const filter: Record<string, unknown> & { offerPrice?: Record<string, number> } = {
       isPublished: true,
       isDeleted: { $ne: true },
     };

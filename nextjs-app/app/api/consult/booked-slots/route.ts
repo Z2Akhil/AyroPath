@@ -36,8 +36,8 @@ export async function GET(req: NextRequest) {
         ]);
 
         const bookedSlots = [
-            ...appointments.map((a: any) => a.appointmentTime),
-            ...holds.map((h: any) => h.appointmentTime),
+            ...appointments.map((a) => a.appointmentTime),
+            ...holds.map((h) => h.appointmentTime),
         ];
 
         return NextResponse.json({ success: true, bookedSlots: Array.from(new Set(bookedSlots)) });

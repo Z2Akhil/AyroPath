@@ -25,7 +25,7 @@ export const getInitialFormData = () => {
     };
 };
 
-export const saveContactInfo = (contactInfo: any) => {
+export const saveContactInfo = (contactInfo: unknown) => {
     if (typeof window === 'undefined') return;
     localStorage.setItem('bookingContactInfo', JSON.stringify(contactInfo));
 };

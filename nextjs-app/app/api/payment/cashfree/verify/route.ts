@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
         const token = req.headers.get('authorization')?.replace('Bearer', '').trim() ?? null;
         const user = await getUserFromToken(token);
 
-        if (!user || !(user as any).isActive) {
+        if (!user || !user.isActive) {
             return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
         }
 
@@ -62,35 +62,35 @@ export async function POST(req: NextRequest) {
 
         const existingOrder = await MedicineOrder.findOne({
             _id: medicineOrderId,
-            userId: (user as any)._id,
+            userId: user._id,
         }).lean();
 
         if (!existingOrder) {
             return NextResponse.json({ success: false, message: 'Order not found' }, { status: 404 });
         }
 
-        const order = await MedicineOrder.findByIdAndUpdate(
+        const order = (await MedicineOrder.findByIdAndUpdate(
             medicineOrderId,
             {
                 'payment.cfOrderId':   cfOrderId,
                 'payment.cfPaymentId': cfPaymentId || '',
                 'payment.status':      'paid',
                 'payment.paidAt':      new Date(),
-                status: (existingOrder as any).requiresPrescription ? 'prescription_required' : 'confirmed',
+                status: existingOrder.requiresPrescription ? 'prescription_required' : 'confirmed',
                 expiresAt: null, // cancel TTL — payment done, order is real
             },
             { returnDocument: 'after' }
-        ).lean();
+        ).lean())!;
 
         // Decrement stock for each ordered item
         await Promise.all(
-            ((existingOrder as any).items ?? []).map(async (item: any) => {
+            (existingOrder.items ?? []).map(async (item) => {
                 const updated = await Medicine.findByIdAndUpdate(
                     item.medicineId,
                     { $inc: { stockQuantity: -item.quantity } },
                     { returnDocument: 'after' }
                 ).select('stockQuantity').lean();
-                if (updated && (updated as any).stockQuantity <= 0) {
+                if (updated && updated.stockQuantity <= 0) {
                     await Medicine.findByIdAndUpdate(item.medicineId, {
                         stockQuantity: 0,
                         inStock: false,
@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
 
         return NextResponse.json({
             success: true,
-            data: { orderId: (order as any).orderId, status: (order as any).status },
+            data: { orderId: order.orderId, status: order.status },
         });
     } catch (error) {
         const message = error instanceof Error ? error.message : 'Payment verification failed';

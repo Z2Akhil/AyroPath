@@ -59,7 +59,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
             data: smsRecord,
             message: 'SMS details fetched successfully',
         });
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         const responseTime = Date.now() - startTime;
         console.error('❌ SMS details fetch failed:', error.message);
 

@@ -23,13 +23,6 @@ function Section({ color, title, children }: { color: string; title: string; chi
     );
 }
 
-function Tag({ color, children }: { color: string; children: React.ReactNode }) {
-    return (
-        <span className={`inline-block text-xs font-bold px-2 py-0.5 rounded-full mr-2 ${color}`}>
-            {children}
-        </span>
-    );
-}
 
 function Row({ label, value, sub }: { label: string; value: string; sub?: string }) {
     return (

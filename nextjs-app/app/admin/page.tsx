@@ -2,7 +2,11 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useState, useEffect } from 'react';
+import type { RequestError } from '@/types/errors';
+import type { DashboardItem } from '@/components/dashboard/DashboardCard';
+import { useLoad } from '@/hooks/useLoad';
+import { useCallback } from 'react';
+import React, { useState } from 'react';
 import { RefreshCw, AlertCircle } from 'lucide-react';
 import DashboardCard from '@/components/dashboard/DashboardCard';
 import adminDashboardApi from '@/lib/api/adminDashboardApi';
@@ -11,11 +15,11 @@ import { useAdminAuth } from '@/providers/AdminAuthProvider';
 import { StaffProfile } from '@/types/staff';
 
 function AdminDashboardContent() {
-    const [dashboardData, setDashboardData] = useState<any>(null);
+    const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    const fetchDashboardData = async () => {
+    const fetchDashboardData = useCallback(async () => {
         try {
             setLoading(true);
             setError(null);
@@ -25,17 +29,15 @@ function AdminDashboardContent() {
             } else {
                 setError('Failed to load dashboard data');
             }
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as RequestError;
             console.error('Error fetching dashboard:', err);
             setError(err.response?.data?.error || 'Failed to load dashboard data');
         } finally {
             setLoading(false);
         }
-    };
-
-    useEffect(() => {
-        fetchDashboardData();
     }, []);
+    useLoad(fetchDashboardData);
 
     if (loading) {
         return (
@@ -243,4 +245,18 @@ export default function AdminHome() {
     }
 
     return null;
+}
+
+type DashboardSection = { title: string; description: string; viewMoreUrl: string };
+type DashboardList = DashboardSection & {
+    total: number;
+    data: DashboardItem[];
+};
+interface DashboardData {
+    orders: DashboardList & { pending: number; todays: number };
+    notifications: DashboardList;
+    users: DashboardList & { newLast30Days: number };
+    products: DashboardSection & { totalTests: number; totalOffers: number; tests: unknown[]; offers: unknown[] };
+    analytics: DashboardSection & { data: Record<string, number> };
+    system: DashboardSection & { data: Record<string, number> };
 }

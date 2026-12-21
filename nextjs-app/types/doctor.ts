@@ -2,32 +2,7 @@ import { z } from 'zod';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-export const SPECIALIZATIONS = [
-  'General Physician',
-  'Dermatologist',
-  'Pediatrician',
-  'Gynecologist / Obstetrician',
-  'Cardiologist',
-  'Psychiatrist / Psychologist',
-  'Orthopedic Surgeon',
-  'ENT Specialist',
-  'Neurologist',
-  'Gastroenterologist',
-  'Endocrinologist',
-  'Urologist',
-  'Ophthalmologist',
-  'Dentist',
-  'Radiologist',
-  'Oncologist',
-  'Pulmonologist',
-  'Nephrologist',
-  'Rheumatologist',
-  'Physiotherapist',
-  'Nutritionist / Dietitian',
-  'Ayurvedic Doctor',
-  'Homeopathic Doctor',
-  'Other',
-] as const;
+export { SPECIALIZATIONS } from '@/lib/constants/specialties';
 
 export const COMMON_QUALIFICATIONS = [
   'MBBS', 'MD', 'MS', 'BDS', 'MDS', 'DNB',
@@ -53,6 +28,8 @@ export interface DoctorFAQ {
 }
 
 export interface Doctor {
+  hasLogin?: boolean;
+  loginUsername?: string;
   _id: string;
   name: string;
   slug: string;
@@ -264,4 +241,29 @@ export interface DoctorLoginResponse {
   token?: string;
   doctor?: DoctorPortalProfile;
   error?: string;
+}
+
+export interface AdminAppointment extends Omit<DoctorPortalAppointment, 'status'> {
+  status: DoctorPortalAppointment['status'] | 'refunded' | 'no_show';
+  doctorMobile?: string;
+  appointmentDateTime: string;
+  platformDiscount: number;
+  couponCode?: string;
+  couponDiscount: number;
+  payment?: Omit<import('@/lib/models/ConsultationAppointment').ConsultPayment, 'paidAt' | 'refundInitiatedAt'> & {
+    paidAt?: string;
+    refundInitiatedAt?: string;
+  };
+}
+
+export interface AppointmentStats {
+  byStatus: Record<string, number>;
+  byMode: Record<string, number>;
+  today: number;
+  total: number;
+  thisMonth: number;
+  thisWeek: number;
+  revenueMonth: number;
+  upcoming: AdminAppointment[];
+  topDoctors: { _id: string; doctorName: string; count: number; revenue: number }[];
 }

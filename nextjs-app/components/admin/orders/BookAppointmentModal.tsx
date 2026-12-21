@@ -1,9 +1,8 @@
 'use client';
 
+import type { RequestError } from '@/types/errors';
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  X, Loader2, Stethoscope, CreditCard, Video, Phone, User as UserIcon, Calendar,
-} from 'lucide-react';
+import { X, Loader2, Stethoscope, CreditCard, Video, Phone } from 'lucide-react';
 import { adminAxios } from '@/lib/api/adminAxios';
 import type { CustomerUser } from '@/types/admin';
 
@@ -61,6 +60,7 @@ export default function BookAppointmentModal({ user, onClose, onSuccess }: Props
 
   // Next 14 days filtered by the doctor's available days
   const dates = useMemo(() => {
+    const doctor = doctors.find(d => d.slug === doctorSlug);
     if (!doctor) return [];
     const avDays = doctor.availableDays ?? [];
     const out: { fullDate: string; label: string; dayAbbr: string }[] = [];
@@ -73,20 +73,16 @@ export default function BookAppointmentModal({ user, onClose, onSuccess }: Props
       out.push({ fullDate, dayAbbr, label: `${dayAbbr} ${d.getDate()} ${MONTHS[d.getMonth()]}` });
     }
     return out;
-  }, [doctor]);
+  }, [doctors, doctorSlug]);
 
   const allSlots = (doctor?.availableTimeSlots && doctor.availableTimeSlots.length) ? doctor.availableTimeSlots : FALLBACK_SLOTS;
 
   // Fetch booked slots for the chosen doctor + date
   useEffect(() => {
-    if (!doctorSlug || !date) { setBookedSlots([]); return; }
+    if (!doctorSlug || !date) return;
     fetch(`/api/consult/booked-slots?doctorSlug=${encodeURIComponent(doctorSlug)}&date=${encodeURIComponent(date)}`)
       .then(r => r.json()).then(j => setBookedSlots(j.bookedSlots ?? [])).catch(() => setBookedSlots([]));
   }, [doctorSlug, date]);
-
-  // Reset dependent fields when doctor/date change
-  useEffect(() => { setDate(''); setSlot(''); }, [doctorSlug]);
-  useEffect(() => { setSlot(''); }, [date]);
 
   const canSubmit = doctorSlug && date && slot && pName.trim() && /^\d{10}$/.test(pMobile.trim()) &&
     parseInt(pAge) > 0 && parseInt(pAge) <= 120;
@@ -108,7 +104,8 @@ export default function BookAppointmentModal({ user, onClose, onSuccess }: Props
         if (res.data.paymentLink) setLinkResult({ url: res.data.paymentLink, id: res.data.appointment.holdId ?? res.data.appointment._id ?? '' });
         else onSuccess(`Appointment booked for ${pName}`); // free consult (no fee)
       } else setError(res.data?.error || 'Failed to book appointment');
-    } catch (e: any) {
+    } catch (cause: unknown) {
+      const e = cause as RequestError;
       setError(e?.response?.data?.error || 'Failed to book appointment');
     } finally { setSubmitting(false); }
   };
@@ -135,7 +132,7 @@ export default function BookAppointmentModal({ user, onClose, onSuccess }: Props
             {loadingDoctors ? (
               <div className="flex items-center gap-2 text-sm text-gray-400"><Loader2 className="h-4 w-4 animate-spin" /> Loading doctors…</div>
             ) : (
-              <select value={doctorSlug} onChange={e => setDoctorSlug(e.target.value)} className={field}>
+              <select value={doctorSlug} onChange={e => { setDoctorSlug(e.target.value); setDate(''); setSlot(''); setBookedSlots([]); }} className={field}>
                 <option value="">Select a doctor…</option>
                 {doctors.map(d => (
                   <option key={d.slug} value={d.slug}>{d.name}{d.specialization ? ` · ${d.specialization}` : ''} — {fmt(d.consultationFee || 0)}</option>
@@ -153,7 +150,7 @@ export default function BookAppointmentModal({ user, onClose, onSuccess }: Props
               ) : (
                 <div className="flex gap-2 overflow-x-auto pb-1">
                   {dates.map(d => (
-                    <button key={d.fullDate} onClick={() => setDate(d.fullDate)}
+                    <button key={d.fullDate} onClick={() => { if (date !== d.fullDate) { setDate(d.fullDate); setSlot(''); } }}
                       className={`shrink-0 px-3 py-2 rounded-xl text-xs font-bold border transition-colors ${date === d.fullDate ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-600 border-gray-200 hover:border-purple-300'}`}>
                       {d.label}
                     </button>
@@ -207,7 +204,7 @@ export default function BookAppointmentModal({ user, onClose, onSuccess }: Props
               <input value={pName} onChange={e => setPName(e.target.value)} placeholder="Patient name *" className={field} />
               <input value={pMobile} onChange={e => setPMobile(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="Mobile * (10 digits)" className={field} />
               <input type="number" value={pAge} onChange={e => setPAge(e.target.value)} placeholder="Age *" min={1} max={120} className={field} />
-              <select value={pGender} onChange={e => setPGender(e.target.value as any)} className={field}>
+              <select value={pGender} onChange={e => setPGender(e.target.value as typeof pGender)} className={field}>
                 <option value="male">Male</option><option value="female">Female</option><option value="other">Other</option>
               </select>
               <input value={pEmail} onChange={e => setPEmail(e.target.value)} placeholder="Email (optional)" className={`${field} sm:col-span-2`} />

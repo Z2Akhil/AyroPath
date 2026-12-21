@@ -81,7 +81,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   // ── Atomically claim cancellation — prevents race (double-submit / webhook flipping status).
   // Filter matches exactly the condition that made the order cancellable above.
-  const claimFilter: any = { _id: order._id };
+  const claimFilter: Record<string, unknown> = { _id: order._id };
   if (isPreShip) {
     claimFilter.status = { $in: PRE_SHIP_STATUSES };
   } else {
@@ -100,7 +100,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   // ── Refund (unchanged logic) — only for paid online orders.
   let refundInitiated = false;
-  const payment  = (order.payment as any);
+  const payment  = order.payment;
   const isPaid   = payment?.status === 'paid' && payment?.cfOrderId;
   const noRefund = payment?.refundId && payment?.refundStatus !== 'failed'; // allow retry on failed refunds
 
@@ -130,7 +130,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   }
 
   // Stamp reason on in-memory order so email template uses it (DB already updated above)
-  (order as any).cancellationReason = reason;
+  order.cancellationReason = reason;
   getMedicineOrderEmail(order).then(email => sendMedicineCancelledEmail(order, email)).catch(console.error);
 
   return NextResponse.json({ success: true, refundInitiated });

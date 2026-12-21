@@ -23,20 +23,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const order = await MedicineOrder.findOne({ orderId, userId });
   if (!order) return NextResponse.json({ success: false }, { status: 404 });
 
-  const cfOrderId = (order.payment as any)?.cfOrderId;
-  const refundId  = (order.payment as any)?.refundId;
+  const cfOrderId = order.payment?.cfOrderId;
+  const refundId  = order.payment?.refundId;
 
   if (!cfOrderId || !refundId) return NextResponse.json({ success: true, refundStatus: 'none' });
 
   const status = await getRefundStatus(cfOrderId, refundId);
   const mapped = status === 'SUCCESS' ? 'processed' : status === 'CANCELLED' ? 'failed' : null;
 
-  if (mapped && (order.payment as any).refundStatus !== mapped) {
-    (order.payment as any).refundStatus = mapped;
-    if (mapped === 'processed') (order.payment as any).refundCompletedAt = new Date();
+  if (mapped && order.payment.refundStatus !== mapped) {
+    order.payment.refundStatus = mapped;
+    if (mapped === 'processed') order.payment.refundCompletedAt = new Date();
     order.markModified('payment');
     await order.save();
   }
 
-  return NextResponse.json({ success: true, refundStatus: mapped ?? (order.payment as any).refundStatus });
+  return NextResponse.json({ success: true, refundStatus: mapped ?? order.payment.refundStatus });
 }

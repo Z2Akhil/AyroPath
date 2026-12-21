@@ -2,9 +2,10 @@
 
 export const dynamic = 'force-dynamic';
 
+import { useDeadlineClock } from '@/hooks/useDeadlineClock';
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
+
 import {
   CheckCircle2, Package, MapPin, ArrowLeft, ExternalLink,
   Truck, Loader2, AlertCircle, FileText, Upload, Printer, X, RotateCcw,
@@ -41,6 +42,8 @@ export default function MedicineOrderTrackingPage() {
   const { settings } = useSiteSettings();
 
   const [order, setOrder]     = useState<MedicineOrder | null>(null);
+  const returnDeadline = order?.deliveredAt ? new Date(order.deliveredAt).getTime() + 7 * 86400000 : Infinity;
+  const now = useDeadlineClock([returnDeadline + 1]);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState('');
 
@@ -89,7 +92,7 @@ export default function MedicineOrderTrackingPage() {
 
   const handleReturnRequest = async () => {
     if (!returnReason.trim()) return;
-    const isCod = order?.payment?.method === 'cod' || (order?.payment as any)?.status === 'cod_pending';
+    const isCod = order?.payment?.method === 'cod' || order?.payment?.status === 'cod_pending';
     if (isCod && refundType === 'upi' && !upiId.trim()) { alert('Enter your UPI ID'); return; }
     if (isCod && refundType === 'bank' && (!accountNumber.trim() || !ifsc.trim() || !accountName.trim())) { alert('Fill all bank details'); return; }
     setSubmittingReturn(true);
@@ -125,7 +128,7 @@ export default function MedicineOrderTrackingPage() {
           setOrder(res.data);
           // If AWB exists, refresh tracking from Delhivery in the background —
           // this updates courier status + auto-marks delivered if Delhivery says so
-          if ((res.data as any).awb) {
+          if (res.data.awb) {
             medicineOrderApi.getTracking(orderId)
               .then(async () => {
                 const updated = await medicineOrderApi.getByOrderId(orderId);
@@ -134,7 +137,7 @@ export default function MedicineOrderTrackingPage() {
               .catch(() => {/* silent — tracking refresh is best-effort */});
           }
           // If refund is pending/initiated, check Cashfree for latest status
-          const rs = (res.data as any).payment?.refundStatus;
+          const rs = res.data.payment?.refundStatus;
           if (rs === 'initiated' || rs === 'pending') {
             const token = typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
             fetch(`/api/orders/medicine/${orderId}/check-refund`, {
@@ -306,7 +309,7 @@ export default function MedicineOrderTrackingPage() {
                 <p className="text-sm font-extrabold text-orange-800">Prescription Required</p>
                 <p className="text-xs text-orange-600 mt-0.5">
                   One or more medicines in this order require a valid prescription from a registered doctor.
-                  Upload it below — we'll verify and process your order within a few hours.
+                  Upload it below — we&apos;ll verify and process your order within a few hours.
                 </p>
               </div>
             </div>
@@ -403,8 +406,8 @@ export default function MedicineOrderTrackingPage() {
 
           {/* Refund status */}
           {(() => {
-            const rs = (order as any).payment?.refundStatus;
-            const amt = `₹${Number((order as any).payment?.refundAmount ?? 0).toLocaleString('en-IN')}`;
+            const rs = order.payment?.refundStatus;
+            const amt = `₹${Number(order.payment?.refundAmount ?? 0).toLocaleString('en-IN')}`;
             if (!rs || rs === 'none') return null;
             if (rs === 'processed') return (
               <div className="mt-3 p-3 bg-green-50 border border-green-100 rounded-xl text-xs text-green-700 font-medium">
@@ -425,7 +428,7 @@ export default function MedicineOrderTrackingPage() {
 
           {/* Cancel order — pre-shipment always; shipped only while courier hasn't picked it up yet */}
           {(() => {
-            const cs = ((order as any).courierStatus ?? '').toLowerCase().trim();
+            const cs = (order.courierStatus ?? '').toLowerCase().trim();
             const notYetPicked = cs === '' || cs === 'manifested';
             return ['confirmed','prescription_required','prescription_verified'].includes(order.status)
               || (order.status === 'shipped' && notYetPicked);
@@ -473,9 +476,9 @@ export default function MedicineOrderTrackingPage() {
           )}
 
           {/* Return request */}
-          {order.status === 'delivered' && !(order as any).returnRequest &&
-            (order as any).deliveredAt &&
-            (Date.now() - new Date((order as any).deliveredAt).getTime()) / (1000*60*60*24) <= 7 && (
+          {order.status === 'delivered' && !order.returnRequest &&
+            order.deliveredAt &&
+            now <= returnDeadline && (
             <div className="mt-3">
               {confirmReturn ? (
                 <div className="border border-orange-100 rounded-xl p-3 space-y-2">
@@ -489,7 +492,7 @@ export default function MedicineOrderTrackingPage() {
                   />
 
                   {/* COD refund details */}
-                  {(order.payment?.method === 'cod' || (order.payment as any)?.status === 'cod_pending') && (
+                  {(order.payment?.method === 'cod' || order.payment?.status === 'cod_pending') && (
                     <div className="space-y-2 pt-1">
                       <p className="text-xs font-bold text-gray-700">Refund to:</p>
                       <div className="flex gap-2">
@@ -540,10 +543,10 @@ export default function MedicineOrderTrackingPage() {
           )}
 
           {/* Return status */}
-          {(order as any).returnRequest && (
+          {order.returnRequest && (
             <div className="mt-3 p-3 bg-orange-50 border border-orange-100 rounded-xl">
-              <p className="text-xs font-bold text-orange-700 mb-0.5">Return Request — {(order as any).returnRequest.status}</p>
-              <p className="text-xs text-orange-600">{(order as any).returnRequest.reason}</p>
+              <p className="text-xs font-bold text-orange-700 mb-0.5">Return Request — {order.returnRequest.status}</p>
+              <p className="text-xs text-orange-600">{order.returnRequest.reason}</p>
             </div>
           )}
         </div>

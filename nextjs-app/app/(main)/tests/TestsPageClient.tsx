@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+
 import TestCard from '@/components/cards/TestCard';
 import SkeletonTestCard from '@/components/skeletons/SkeletonTestCard';
 import Pagination from '@/components/ui/Pagination';
@@ -32,9 +32,15 @@ export default function TestsPageClient({
     const [currentPage, setCurrentPage]   = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(20);
     const [totalItems, setTotalItems]     = useState(initialTotal);
-    const [search, setSearch]             = useState('');
+    const [search, setSearchText]             = useState('');
     const [sort, setSort]                 = useState<SortKey>('default');
     const [searchResults, setSearchResults] = useState<Product[] | null>(null);
+    const setSearch = (value: string) => {
+        if (search === value) return;
+        setSearchText(value);
+        if (!value.trim()) setSearchResults(null);
+        setSearchLoading(Boolean(value.trim()));
+    };
     const [searchLoading, setSearchLoading] = useState(false);
     const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -43,8 +49,7 @@ export default function TestsPageClient({
 
     useEffect(() => {
         if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
-        if (!search.trim()) { setSearchResults(null); return; }
-        setSearchLoading(true);
+        if (!search.trim()) return;
         searchTimerRef.current = setTimeout(async () => {
             try {
                 const res = await getProductsFromBackend('TESTS', { search: search.trim() });
@@ -97,7 +102,7 @@ export default function TestsPageClient({
     };
 
     const displayed = useMemo(() => {
-        let out = isSearching ? (searchResults ?? []) : [...tests];
+        const out = isSearching ? (searchResults ?? []) : [...tests];
         if (sort === 'name_asc')   out.sort((a, b) => a.name.localeCompare(b.name));
         if (sort === 'price_asc')  out.sort((a, b) => getProductDisplayPrice(a).originalPrice - getProductDisplayPrice(b).originalPrice);
         if (sort === 'price_desc') out.sort((a, b) => getProductDisplayPrice(b).originalPrice - getProductDisplayPrice(a).originalPrice);

@@ -1,6 +1,7 @@
 import { Permission } from '@/lib/constants/permissions';
 
 export interface StaffProfile {
+  adminProfile?: never;
   _id: string;
   username: string;
   name: string;

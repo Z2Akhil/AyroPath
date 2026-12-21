@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
         const token = req.headers.get('authorization')?.replace('Bearer', '').trim() ?? null;
         const user = await getUserFromToken(token);
 
-        if (!user || !(user as any).isActive) {
+        if (!user || !user.isActive) {
             return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
         }
 
@@ -45,11 +45,11 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ success: false, message: 'Invalid amount' }, { status: 400 });
         }
 
-        const userId = (user as any)._id.toString();
+        const userId = user._id.toString();
         const cfOrderId = `ayro_${orderRef || 'pay'}_${Date.now()}`;
-        const phone = customerPhone || (user as any).mobileNumber || '9999999999';
-        const email = customerEmail || (user as any).email || `user_${userId}@ayropath.in`;
-        const name  = customerName || `${(user as any).firstName || ''} ${(user as any).lastName || ''}`.trim() || 'Customer';
+        const phone = customerPhone || user.mobileNumber || '9999999999';
+        const email = customerEmail || user.email || `user_${userId}@ayropath.in`;
+        const name  = customerName || `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Customer';
 
         const cfRes = await fetch(`${CF_BASE}/pg/orders`, {
             method: 'POST',

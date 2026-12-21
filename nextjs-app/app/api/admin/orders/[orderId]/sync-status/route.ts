@@ -27,7 +27,7 @@ export async function POST(
             return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 });
         }
 
-        const result: any = await OrderStatusSyncService.syncOrderStatus(order);
+        const result = await OrderStatusSyncService.syncOrderStatus(order);
 
         // Log activity
         await AdminActivity.logActivity({
@@ -46,14 +46,14 @@ export async function POST(
                 orderId,
                 success: result.success,
                 statusChanged: result.statusChanged,
-                oldStatus: result.oldStatus || 'UNKNOWN',
-                newStatus: result.newStatus || 'UNKNOWN'
+                oldStatus: ('oldStatus' in result && result.oldStatus) || 'UNKNOWN',
+                newStatus: ('newStatus' in result && result.newStatus) || 'UNKNOWN'
             }
         });
 
         return NextResponse.json(result);
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Order status sync error:', error);
         return NextResponse.json({ success: false, error: 'Failed to sync order status' }, { status: 500 });
     }

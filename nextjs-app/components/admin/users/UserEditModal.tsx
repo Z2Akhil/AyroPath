@@ -37,8 +37,10 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSave, lo
         };
     }, []);
 
-    useEffect(() => {
-        if (user) {
+    const [previousUser, setPreviousUser] = useState<typeof user | null>(null);
+    if (user !== previousUser) {
+      setPreviousUser(user);
+      if (user) {
             setFormData({
                 firstName: user.firstName || '',
                 lastName: user.lastName || '',
@@ -51,9 +53,8 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSave, lo
                 isVerified: user.isVerified !== undefined ? user.isVerified : false,
                 emailVerified: user.emailVerified !== undefined ? user.emailVerified : false,
             });
-
-        }
-    }, [user]);
+      }
+    }
 
     const validateForm = () => {
         const newErrors: Record<string, string> = {};

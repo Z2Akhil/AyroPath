@@ -106,7 +106,7 @@ export function buildAddressString(
  * @param orderData - Raw object from thyrocare.response / webhook orderData
  * @returns         - Normalised address fields + a fullAddress convenience string
  */
-export function normalizeThyrocareAddress(orderData: Record<string, any>): {
+export function normalizeThyrocareAddress(orderData: Record<string, unknown>): {
     houseNo: string;
     street: string;
     addressLine1: string;

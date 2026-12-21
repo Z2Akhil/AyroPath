@@ -2,6 +2,8 @@
 
 export const dynamic = 'force-dynamic';
 
+import type { RequestError } from '@/types/errors';
+import NextImage from 'next/image';
 import React, { useState, useEffect } from 'react';
 import {
     Save,
@@ -130,7 +132,8 @@ const SettingsPage = () => {
             if (response.status === 200) {
                 showNotification('success', 'Configuration synchronized successfully!');
             }
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as RequestError;
             console.error('Error updating settings:', err);
             showNotification('error', err.response?.data?.message || 'Synchronization failed.');
         } finally {
@@ -245,7 +248,7 @@ const SettingsPage = () => {
                                     <input
                                         type="url"
                                         name={social.id}
-                                        value={(form.socialMedia as any)[social.id]}
+                                        value={form.socialMedia[social.id]}
                                         onChange={handleSocialChange}
                                         className="w-full pl-10 pr-3 py-2.5 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:bg-white transition-all text-xs font-bold text-gray-900"
                                     />
@@ -288,7 +291,7 @@ const SettingsPage = () => {
 
                                 {previews.logo ? (
                                     <div className="aspect-[3/1] rounded-2xl border-2 border-gray-50 bg-gray-50/30 overflow-hidden flex items-center justify-center p-8 group">
-                                        <img src={previews.logo} alt="Logo Preview" className="max-h-full max-w-full object-contain drop-shadow-sm group-hover:scale-105 transition-transform" />
+                                        <NextImage unoptimized width={480} height={160} loading="eager" style={{ width: "auto", height: "auto" }} src={previews.logo} alt="Logo Preview" className="max-h-full max-w-full object-contain drop-shadow-sm group-hover:scale-105 transition-transform" />
                                         <label htmlFor="logo-upload" className="absolute inset-0 bg-gray-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer backdrop-blur-[2px]">
                                             <Upload className="h-6 w-6 text-white" />
                                         </label>
@@ -327,7 +330,7 @@ const SettingsPage = () => {
 
                                 {previews.heroImage ? (
                                     <div className="aspect-[3/1] rounded-2xl border-2 border-gray-50 bg-gray-50/30 overflow-hidden group">
-                                        <img src={previews.heroImage} alt="Hero Preview" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                                        <NextImage unoptimized width={480} height={160} loading="eager" src={previews.heroImage} alt="Hero Preview" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                                         <label htmlFor="hero-upload" className="absolute inset-0 bg-gray-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer backdrop-blur-[2px]">
                                             <Upload className="h-6 w-6 text-white" />
                                         </label>

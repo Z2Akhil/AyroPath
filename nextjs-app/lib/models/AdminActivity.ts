@@ -1,7 +1,4 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
-import Admin from './Admin';
-import AdminSession from './AdminSession';
-
 
 export interface AdminActivityDocument extends Document {
     adminId: mongoose.Types.ObjectId;
@@ -17,12 +14,12 @@ export interface AdminActivityDocument extends Document {
     statusCode?: number;
     responseTime?: number;
     errorMessage?: string;
-    metadata?: any;
+    metadata?: unknown;
     createdAt: Date;
 }
 
 interface IAdminActivityModel extends Model<AdminActivityDocument> {
-    logActivity(activityData: any): Promise<AdminActivityDocument>;
+    logActivity(activityData: Partial<AdminActivityDocument>): Promise<AdminActivityDocument>;
 }
 
 const adminActivitySchema = new Schema<AdminActivityDocument, IAdminActivityModel>(

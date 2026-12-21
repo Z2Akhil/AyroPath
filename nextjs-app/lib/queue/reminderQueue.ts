@@ -25,11 +25,11 @@ export interface ReminderJobData {
   meetLink?: string;         // Google Meet URL — only for video consultations
 }
 
-let _queue: Queue<ReminderJobData> | null = null;
+let _queue: Queue<ReminderJobData | Pick<ReminderJobData, 'appointmentId'>> | null = null;
 
-export function getReminderQueue(): Queue<ReminderJobData> {
+export function getReminderQueue(): Queue<ReminderJobData | Pick<ReminderJobData, 'appointmentId'>> {
   if (!_queue) {
-    _queue = new Queue<ReminderJobData>('appointment-reminders', {
+    _queue = new Queue<ReminderJobData | Pick<ReminderJobData, 'appointmentId'>>('appointment-reminders', {
       connection: getRedisConnection(),
       defaultJobOptions: {
         removeOnComplete: 100,   // keep last 100 completed jobs for debugging
@@ -66,7 +66,7 @@ export async function scheduleNoShowExpiry(appointmentId: string, expiresAt: Dat
   const delay = expiresAt.getTime() - Date.now();
   await getReminderQueue().add(
     'no_show_expiry',
-    { appointmentId } as any,
+    { appointmentId },
     {
       delay: Math.max(delay, 0),
       jobId: `expiry-${appointmentId}`,

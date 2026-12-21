@@ -32,10 +32,16 @@ export default function ProfilesPageClient({
     const [currentPage, setCurrentPage]       = useState(1);
     const [itemsPerPage, setItemsPerPage]     = useState(12);
     const [totalItems, setTotalItems]         = useState(initialTotal);
-    const [search, setSearch]                 = useState('');
+    const [search, setSearchText]                 = useState('');
     const [sort, setSort]                     = useState<SortKey>('default');
     const [activeCategory, setActiveCategory] = useState('All');
     const [searchResults, setSearchResults]   = useState<Product[] | null>(null);
+    const setSearch = (value: string) => {
+        if (search === value) return;
+        setSearchText(value);
+        if (!value.trim()) setSearchResults(null);
+        setSearchLoading(Boolean(value.trim()));
+    };
     const [searchLoading, setSearchLoading]   = useState(false);
     const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -45,8 +51,7 @@ export default function ProfilesPageClient({
     // Debounced server-side search
     useEffect(() => {
         if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
-        if (!search.trim()) { setSearchResults(null); return; }
-        setSearchLoading(true);
+        if (!search.trim()) return;
         searchTimerRef.current = setTimeout(async () => {
             try {
                 const res = await getProductsFromBackend('PROFILE', { search: search.trim() });

@@ -1,7 +1,8 @@
 'use client';
 
+import type { RequestError } from '@/types/errors';
+import { useWatch, useForm, FormProvider } from 'react-hook-form';
 import React, { useState, useRef, useEffect } from 'react';
-import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import {
@@ -66,17 +67,16 @@ export default function MedicineForm({ initialData, initialImages = [], initialT
 
   const slugManuallyEdited = useRef(false);
 
-  const methods = useForm<MedicineFormValues>({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    resolver: zodResolver(medicineSchema) as any,
+  const methods = useForm<import('zod').input<typeof medicineSchema>, unknown, MedicineFormValues>({
+    resolver: zodResolver(medicineSchema),
     defaultValues: { ...medicinDefaultValues, ...initialData },
     mode: 'onTouched',
   });
 
-  const { handleSubmit, getValues, setValue, watch, formState: { errors } } = methods;
+  const { handleSubmit, getValues, setValue, control, formState: { errors } } = methods;
 
   // Auto-generate slug from name
-  const name = watch('name');
+  const name = useWatch({ control, name: 'name' });
   useEffect(() => {
     if (!slugManuallyEdited.current && name) {
       setValue('slug', toSlug(name), { shouldValidate: false });
@@ -84,7 +84,7 @@ export default function MedicineForm({ initialData, initialImages = [], initialT
   }, [name, setValue]);
 
   // Auto-sync inStock when stock qty reaches 0
-  const stockQuantity = watch('stockQuantity');
+  const stockQuantity = useWatch({ control, name: 'stockQuantity' });
   useEffect(() => {
     if (Number(stockQuantity) === 0) setValue('inStock', false);
     else if (Number(stockQuantity) > 0) setValue('inStock', true);
@@ -109,7 +109,7 @@ export default function MedicineForm({ initialData, initialImages = [], initialT
   const saveDraft = async () => {
     setIsSavingDraft(true);
     try {
-      const formValues = getValues();
+      const formValues = getValues() as MedicineFormValues;
       const payload = buildPayload(formValues, false);
 
       if (medicineId) {
@@ -119,7 +119,8 @@ export default function MedicineForm({ initialData, initialImages = [], initialT
       }
       success('Draft saved successfully!');
       router.push('/admin/medicines');
-    } catch (err: any) {
+    } catch (cause: unknown) {
+      const err = cause as RequestError;
       toastError(err.response?.data?.message || err.message || 'Failed to save draft');
     } finally {
       setIsSavingDraft(false);
@@ -139,14 +140,15 @@ export default function MedicineForm({ initialData, initialImages = [], initialT
       }
       success('Medicine published successfully!');
       router.push('/admin/medicines');
-    } catch (err: any) {
+    } catch (cause: unknown) {
+      const err = cause as RequestError;
       toastError(err.response?.data?.message || err.message || 'Failed to publish');
     } finally {
       setIsPublishing(false);
     }
   });
 
-  const handleNameChange = (name: string) => {
+  const handleNameChange = () => {
     // slugManuallyEdited ref stays false so slug auto-updates unless user has touched it
   };
 

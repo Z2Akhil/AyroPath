@@ -1,3 +1,4 @@
+import type { RequestError } from '@/types/errors';
 import { NextRequest, NextResponse } from 'next/server';
 import { ThyrocareService } from '@/lib/services/thyrocare';
 import axios from 'axios';
@@ -29,7 +30,8 @@ export async function GET(
             data,
         });
 
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as RequestError;
         console.error('Pincode check error:', error);
         return NextResponse.json({
             success: false,

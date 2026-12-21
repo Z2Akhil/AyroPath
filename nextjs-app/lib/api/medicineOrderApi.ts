@@ -1,5 +1,5 @@
 import { axiosInstance } from './axiosInstance';
-import { MedicineOrder, ShippingAddress, CourierEvent } from '@/types/medicineOrder';
+import { MedicineOrder, ShippingAddress, CourierEvent, type Prescription } from '@/types/medicineOrder';
 
 interface OrderItem {
   slug: string;
@@ -46,7 +46,7 @@ const medicineOrderApi = {
 
   addPrescription: async (orderId: string, prescriptions: { url: string; publicId: string }[]) => {
     const res = await axiosInstance.post(`/orders/medicine/${orderId}/prescription`, { prescriptions });
-    return res.data as { success: boolean; message: string; data?: { prescriptions: any[] } };
+    return res.data as { success: boolean; message: string; data?: { prescriptions: Prescription[] } };
   },
 
   getTracking: async (orderId: string) => {

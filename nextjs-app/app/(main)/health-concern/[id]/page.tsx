@@ -1,3 +1,4 @@
+import type { CatalogRecord } from '@/types';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import connectToDatabase from '@/lib/db/mongoose';
@@ -10,7 +11,7 @@ export const revalidate = 3600;
 
 const SELECT = 'name type code customPricing customImage thyrocareData.rate thyrocareData.testCount thyrocareData.fasting thyrocareData.category thyrocareData.imageLocation thyrocareData.imageMaster';
 
-function serialize(doc: any) {
+function serialize(doc: CatalogRecord) {
     return {
         code: doc.code,
         name: doc.name,
@@ -43,7 +44,7 @@ export async function generateMetadata(
     { params }: { params: Promise<{ id: string }> }
 ): Promise<Metadata> {
     const { id } = await params;
-    const concern = CONCERN_BY_ID.get(id as any);
+    const concern = CONCERN_BY_ID.get(id);
     if (!concern) return {};
     return {
         title: `${concern.label} Tests & Health Packages – Book Online | Ayropath`,
@@ -63,7 +64,7 @@ export default async function HealthConcernPage(
     { params }: { params: Promise<{ id: string }> }
 ) {
     const { id } = await params;
-    const concern = CONCERN_BY_ID.get(id as any);
+    const concern = CONCERN_BY_ID.get(id);
     if (!concern) notFound();
 
     await connectToDatabase();
@@ -84,8 +85,8 @@ export default async function HealthConcernPage(
                 icon: concern.icon,
                 description: concern.description,
             }}
-            initialProfiles={profileDocs.map(serialize) as any}
-            initialTests={testDocs.map(serialize) as any}
+            initialProfiles={profileDocs.map(serialize)}
+            initialTests={testDocs.map(serialize)}
         />
     );
 }

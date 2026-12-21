@@ -1,12 +1,10 @@
+import type { Product } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/db/mongoose';
 import Profile from '@/lib/models/Profile';
 import Test from '@/lib/models/Test';
 import Offer from '@/lib/models/Offer';
 
-interface ProductWithCombinedData {
-  getCombinedData(): Record<string, unknown>;
-}
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,7 +23,7 @@ export async function GET(request: NextRequest) {
       ? { isActive: true, name: { $regex: search, $options: 'i' } }
       : { isActive: true };
 
-    let products: Record<string, unknown>[] = [];
+    let products: Product[] = [];
     let totalCount = 0;
 
     switch (type) {
@@ -35,7 +33,7 @@ export async function GET(request: NextRequest) {
         if (limitNum && !search) testQuery.limit(limitNum);
         const tests = await testQuery;
         products = tests.map((test) => test.getCombinedData());
-        products = Array.from(new Map(products.map(p => [(p as any).code, p])).values());
+        products = Array.from(new Map(products.map(p => [p.code, p])).values());
         break;
 
       case 'PROFILE':
@@ -43,7 +41,7 @@ export async function GET(request: NextRequest) {
         const profileQuery = Profile.find(searchFilter).skip(search ? 0 : skipNum).lean();
         if (limitNum && !search) profileQuery.limit(limitNum);
         const profileDocs = await profileQuery;
-        products = profileDocs.map((doc: any) => {
+        products = profileDocs.map((doc) => {
             const thyrocareRate = doc.thyrocareData?.rate?.b2C || 0;
             const thyrocareMargin = doc.thyrocareData?.margin || 0;
             const discount = doc.customPricing?.discount || 0;
@@ -75,7 +73,7 @@ export async function GET(request: NextRequest) {
                 isActive: doc.isActive !== false,
             };
         });
-        products = Array.from(new Map(products.map(p => [(p as any).code, p])).values());
+        products = Array.from(new Map(products.map(p => [p.code, p])).values());
         break;
 
       case 'OFFER':
@@ -84,7 +82,7 @@ export async function GET(request: NextRequest) {
         if (limitNum && !search) offerQuery.limit(limitNum);
         const offers = await offerQuery;
         products = offers.map((offer) => offer.getCombinedData());
-        products = Array.from(new Map(products.map(p => [(p as any).code, p])).values());
+        products = Array.from(new Map(products.map(p => [p.code, p])).values());
         break;
 
       case 'ALL':
@@ -108,7 +106,7 @@ export async function GET(request: NextRequest) {
           ];
 
           // Deduplicate by code to avoid UI key issues
-          products = Array.from(new Map(products.map(p => [(p as any).code, p])).values());
+          products = Array.from(new Map(products.map(p => [p.code, p])).values());
           totalCount = products.length; // Update totalCount after deduplication for the paginated case as well
         } else {
           const [allTests, allProfiles, allOffers] = await Promise.all([
@@ -124,7 +122,7 @@ export async function GET(request: NextRequest) {
           ];
 
           // Deduplicate by code to avoid UI key issues
-          products = Array.from(new Map(products.map(p => [(p as any).code, p])).values());
+          products = Array.from(new Map(products.map(p => [p.code, p])).values());
           totalCount = products.length;
         }
         break;

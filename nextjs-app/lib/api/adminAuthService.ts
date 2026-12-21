@@ -1,3 +1,4 @@
+import type { RequestError } from '@/types/errors';
 import { adminAxios } from './adminAxios';
 import { AuthData, LoginResponse } from '@/types/admin';
 
@@ -26,7 +27,8 @@ class AdminAuthService {
             } else {
                 throw new Error(response.data.error || 'Login failed: Invalid credentials');
             }
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             if (error.response) {
                 throw new Error(error.response.data?.error || 'Invalid username or password');
             } else if (error.request) {

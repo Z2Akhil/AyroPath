@@ -1,18 +1,20 @@
 'use client';
 
-import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import type { RequestError } from '@/types/errors';
+import { useLoad } from '@/hooks/useLoad';
+import React, { useState, useEffect, useCallback } from "react";
+
 import { useUser } from "@/providers/UserProvider";
 import { useCart } from "@/providers/CartProvider";
 import { useOrderSuccess } from "@/providers/OrderSuccessProvider";
 import { useToast } from "@/providers/ToastProvider";
 import { axiosInstance } from "@/lib/api/axiosInstance";
-import CartApi, { CartCheckoutPricingResponse } from "@/lib/api/cartApi";
+import CartApi, { CartCheckoutPricingResponse, type CartItem } from "@/lib/api/cartApi";
 import { checkPincode, getAppointmentSlots, SlotData } from "@/lib/api/clientApi";
 import { getInitialFormData, saveContactInfo } from "@/lib/utils/localStorage";
 import ConfirmationDialog from "../ui/ConfirmationDialog";
 import { useAuthModal } from "@/providers/AuthModalProvider";
-import { MapPin, Calendar, Clock, User as UserIcon, AlertCircle, CheckCircle2, Info, Plus, Trash2, ArrowRight, ShoppingCart, CheckCircle } from 'lucide-react';
+import { MapPin, Calendar, Clock, User as UserIcon, CheckCircle2, Info, ArrowRight, ShoppingCart, CheckCircle } from 'lucide-react';
 import { useCartValidation } from '@/hooks/useCartValidation';
 import Link from 'next/link';
 
@@ -26,7 +28,7 @@ interface BookingFormProps {
         hasDiscount?: boolean;
     };
     pkgId: string | string[];
-    items: any[];
+    items: CartItem[];
     hasDiscount?: boolean;
     discountPercentage?: number;
     discountAmount?: number;
@@ -69,7 +71,7 @@ const BookingForm: React.FC<BookingFormProps> = ({ pkgName, priceInfo, pkgId, it
     const [checkoutPricing, setCheckoutPricing] = useState<CartCheckoutPricingResponse | null>(null);
     const [pricingLoading, setPricingLoading] = useState(false);
 
-    useEffect(() => {
+    const loadContact = useCallback(() => {
         if (user) {
             const initialData = getInitialFormData();
             setContactInfo({
@@ -90,6 +92,7 @@ const BookingForm: React.FC<BookingFormProps> = ({ pkgName, priceInfo, pkgId, it
             }
         }
     }, [user]);
+    useLoad(loadContact);
 
     useEffect(() => {
         const fetchInitialPricing = async () => {
@@ -111,12 +114,6 @@ const BookingForm: React.FC<BookingFormProps> = ({ pkgName, priceInfo, pkgId, it
         fetchInitialPricing();
     }, [items, numPersons]);
 
-    useEffect(() => {
-        if (appointmentDate) {
-            fetchAppointmentSlots();
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [appointmentDate]);
 
     const handlePersonsChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         const count = parseInt(e.target.value);
@@ -138,7 +135,7 @@ const BookingForm: React.FC<BookingFormProps> = ({ pkgName, priceInfo, pkgId, it
             setContactInfo(prev => ({
                 ...prev,
                 [parent]: {
-                    ...(prev as any)[parent],
+                    ...prev[parent],
                     [child]: value
                 }
             }));
@@ -165,7 +162,7 @@ const BookingForm: React.FC<BookingFormProps> = ({ pkgName, priceInfo, pkgId, it
                 setPincodeStatus(`❌ ${response?.response || "Service not available"}`);
                 toastError("Service not available in this area");
             }
-        } catch (error) {
+        } catch {
             setPincodeStatus("❌ Error checking pincode");
             toastError("Failed to check pincode");
         } finally {
@@ -173,8 +170,8 @@ const BookingForm: React.FC<BookingFormProps> = ({ pkgName, priceInfo, pkgId, it
         }
     };
 
-    const fetchAppointmentSlots = async () => {
-        if (!appointmentDate || !pincode || pincode.length !== 6 || !pincodeStatus?.includes("✅")) {
+    const fetchAppointmentSlots = async (date: string) => {
+        if (!date || !pincode || pincode.length !== 6 || !pincodeStatus?.includes("✅")) {
             return;
         }
 
@@ -190,7 +187,7 @@ const BookingForm: React.FC<BookingFormProps> = ({ pkgName, priceInfo, pkgId, it
                 Age: parseInt(b.age),
             }));
 
-            let payloadItems: any[] = [];
+            let payloadItems: unknown[] = [];
             if (Array.isArray(pkgId)) {
                 payloadItems = pkgId.map((id) => ({
                     Id: id,
@@ -207,7 +204,7 @@ const BookingForm: React.FC<BookingFormProps> = ({ pkgName, priceInfo, pkgId, it
 
             const response = await getAppointmentSlots({
                 pincode,
-                date: appointmentDate,
+                date,
                 patients,
                 items: payloadItems,
             });
@@ -308,7 +305,8 @@ const BookingForm: React.FC<BookingFormProps> = ({ pkgName, priceInfo, pkgId, it
             } else {
                 toastError(result.message || "Order creation failed");
             }
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             console.error("Error creating order:", error);
             toastError(error.response?.data?.message || "Failed to create order");
         } finally {
@@ -335,7 +333,8 @@ const BookingForm: React.FC<BookingFormProps> = ({ pkgName, priceInfo, pkgId, it
             if (result.success) {
                 await refreshCart();
             }
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as Error;
             toastError(err.message || 'Failed to add to cart');
         } finally {
             setCartLoading(false);
@@ -593,7 +592,12 @@ const BookingForm: React.FC<BookingFormProps> = ({ pkgName, priceInfo, pkgId, it
                                 </label>
                                 <select
                                     value={appointmentDate}
-                                    onChange={(e) => setAppointmentDate(e.target.value)}
+                                    onChange={(e) => {
+                                        const date = e.target.value;
+                                        if (date === appointmentDate) return;
+                                        setAppointmentDate(date);
+                                        void fetchAppointmentSlots(date);
+                                    }}
                                     className="w-full border-2 border-gray-100 rounded-xl px-3 py-2 bg-gray-50 focus:border-blue-500 outline-none transition-all disabled:opacity-50 text-sm"
                                     disabled={!pincodeStatus?.includes("✅") || !isBeneficiariesValid || !isContactValid}
                                 >

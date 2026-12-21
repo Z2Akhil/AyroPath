@@ -1,3 +1,4 @@
+import type { RequestError } from '@/types/errors';
 import { NextRequest, NextResponse } from 'next/server';
 import jwt from 'jsonwebtoken';
 import validator from 'validator';
@@ -46,11 +47,12 @@ export async function GET(req: NextRequest) {
                 city: user.city,
                 state: user.state,
                 isVerified: user.isVerified,
-                
+
                 createdAt: user.createdAt
             }
         });
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         console.error('Profile fetch error:', error);
         const message = error instanceof Error ? error.message : 'Server error while fetching profile';
         return NextResponse.json({ success: false, message }, { status: 500 });
@@ -125,7 +127,7 @@ export async function PUT(req: NextRequest) {
         }
 
         // Build update data
-        const updateData: any = {};
+        const updateData: Record<string, unknown> = {};
         if (firstName !== undefined) updateData.firstName = firstName.trim();
         if (lastName !== undefined) updateData.lastName = lastName.trim(); // empty string allowed (clears last name)
 
@@ -183,17 +185,18 @@ export async function PUT(req: NextRequest) {
                 city: updatedUser.city,
                 state: updatedUser.state,
                 isVerified: updatedUser.isVerified,
-                
+
                 createdAt: updatedUser.createdAt
             }
         });
 
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as RequestError;
         console.error('Profile update error:', error);
 
         // Handle validation errors from Mongoose
         if (error.name === 'ValidationError') {
-            const errors = Object.values(error.errors).map((err: any) => err.message);
+            const errors = Object.values(error.errors!).map((err) => err.message);
             return NextResponse.json(
                 { success: false, message: errors.join(', ') },
                 { status: 400 }

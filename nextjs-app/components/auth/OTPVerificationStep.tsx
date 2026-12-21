@@ -34,7 +34,7 @@ const OTPVerificationStep: React.FC<OTPVerificationStepProps> = ({
                     Verify Your Mobile Number
                 </h3>
                 <p className="text-gray-600 text-sm">
-                    We've sent a 6-digit verification code to{' '}
+                    We&apos;ve sent a 6-digit verification code to{' '}
                     <span className="font-medium text-blue-600">{mobileNumber}</span>
                 </p>
             </div>

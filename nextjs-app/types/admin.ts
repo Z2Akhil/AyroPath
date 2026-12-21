@@ -1,8 +1,14 @@
 export interface AdminProfile {
+    mobile?: string;
+    userType?: string;
+    lastLogin?: string;
+    loginCount?: number;
+    status?: string;
+    createdAt?: string;
     name: string;
     email?: string;
     role?: string;
-    [key: string]: any;
+    [key: string]: unknown;
 }
 
 export interface AuthData {
@@ -11,10 +17,11 @@ export interface AuthData {
     username: string;
     respId?: string;
     adminProfile: AdminProfile;
-    sessionInfo?: any;
+    sessionInfo?: unknown;
 }
 
 export interface AdminUser {
+    name?: string;
     username: string;
     loginTime: string;
     adminProfile: AdminProfile;
@@ -25,11 +32,14 @@ export interface LoginResponse {
     apiKey?: string;
     respId?: string;
     adminProfile?: AdminProfile;
-    sessionInfo?: any;
+    sessionInfo?: unknown;
     error?: string;
     timestamp?: string;
 }
 export interface CustomerUser {
+    mobile?: string;
+    name?: string;
+    role?: string;
     _id: string;
     firstName: string;
     lastName: string;
@@ -84,7 +94,7 @@ export interface AdminOrder {
     _id: string;
     orderId: string;
     userId: CustomerUser | string;
-    adminId?: any;
+    adminId?: unknown;
     package: {
         code: string[];
         name: string;

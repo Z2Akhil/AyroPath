@@ -1,3 +1,4 @@
+import type { CatalogRecord } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/db/mongoose';
 import Profile from '@/lib/models/Profile';
@@ -6,7 +7,7 @@ import { CONCERN_BY_ID } from '@/lib/constants/healthConcerns';
 
 const SELECT = 'name type code customPricing thyrocareData.rate thyrocareData.testCount thyrocareData.fasting thyrocareData.category thyrocareData.imageLocation thyrocareData.imageMaster';
 
-function serialize(doc: any) {
+function serialize(doc: CatalogRecord) {
     return {
         code: doc.code,
         name: doc.name,
@@ -36,14 +37,14 @@ export async function GET(request: NextRequest) {
         const id     = searchParams.get('id') ?? '';
         const search = searchParams.get('search')?.trim() ?? '';
 
-        const concern = CONCERN_BY_ID.get(id as any);
+        const concern = CONCERN_BY_ID.get(id);
         if (!concern) {
             return NextResponse.json({ success: false, message: 'Unknown concern' }, { status: 400 });
         }
 
         await connectToDatabase();
 
-        const filter: any = {
+        const filter: Record<string, unknown> = {
             isActive: true,
             'thyrocareData.category': { $regex: concern.regex, $options: 'i' },
         };

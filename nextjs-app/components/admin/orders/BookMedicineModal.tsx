@@ -1,10 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-  X, Search, Plus, Minus, Trash2, Loader2, Pill, Banknote,
-  MapPin, Phone, User as UserIcon, Mail, Truck, Tag, CreditCard,
-} from 'lucide-react';
+import type { RequestError } from '@/types/errors';
+import React, { useState, useEffect } from 'react';
+import { X, Search, Plus, Minus, Trash2, Loader2, Pill, Banknote, Truck, Tag, CreditCard } from 'lucide-react';
 import { adminAxios } from '@/lib/api/adminAxios';
 import type { CustomerUser } from '@/types/admin';
 
@@ -79,9 +77,8 @@ export default function BookMedicineModal({ user, prescriptionId, onClose, onSuc
   // debounced medicine search
   useEffect(() => {
     const q = search.trim();
-    if (!q) { setResults([]); return; }
+    if (!q) return;
     let alive = true;
-    setSearching(true);
     const t = setTimeout(async () => {
       try {
         const r = await adminAxios.get('/admin/medicines', {
@@ -149,7 +146,8 @@ export default function BookMedicineModal({ user, prescriptionId, onClose, onSuc
       } else {
         setError(res.data?.error || 'Failed to book order');
       }
-    } catch (e: any) {
+    } catch (cause: unknown) {
+      const e = cause as RequestError;
       setError(e?.response?.data?.error || 'Failed to book order');
     } finally {
       setSubmitting(false);
@@ -177,7 +175,12 @@ export default function BookMedicineModal({ user, prescriptionId, onClose, onSuc
             <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Add Medicines</p>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search medicines by name…"
+              <input value={search} onChange={e => {
+                const value = e.target.value;
+                setSearch(value);
+                setSearching(Boolean(value.trim()));
+                if (!value.trim()) setResults([]);
+              }} placeholder="Search medicines by name…"
                 className={`${field} pl-9`} />
               {searching && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-300 animate-spin" />}
             </div>

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useLoad } from '@/hooks/useLoad';
+import React, { useCallback, createContext, useContext, useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { doctorAuthService } from '@/lib/api/doctorAuthService';
 import { DoctorPortalProfile, DoctorLoginResponse } from '@/types/doctor';
@@ -25,11 +26,8 @@ export const DoctorAuthProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const router   = useRouter();
     const pathname = usePathname();
 
-    useEffect(() => {
-        checkAuthStatus();
-    }, []);
 
-    const checkAuthStatus = () => {
+    const checkAuthStatus = useCallback(() => {
         try {
             const authenticated = doctorAuthService.isAuthenticated();
             setIsAuthenticated(authenticated);
@@ -41,7 +39,8 @@ export const DoctorAuthProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         } finally {
             setIsLoading(false);
         }
-    };
+    }, []);
+    useLoad(checkAuthStatus);
 
     const login = async (username: string, password: string) => {
         setIsLoading(true);
@@ -54,7 +53,8 @@ export const DoctorAuthProvider: React.FC<{ children: React.ReactNode }> = ({ ch
                 return { success: true };
             }
             return { success: false, error: 'Login failed' };
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as Error;
             const msg = err.message || 'Login failed';
             setError(msg);
             return { success: false, error: msg };

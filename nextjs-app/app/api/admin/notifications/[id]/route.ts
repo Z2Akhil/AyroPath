@@ -33,7 +33,7 @@ export async function GET(
             notification
         });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Fetch Notification Detail Error:', error);
         return NextResponse.json({ success: false, error: 'Failed to fetch notification details' }, { status: 500 });
     }

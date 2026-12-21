@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     try {
         await dbConnect();
 
-        const query: any = {};
+        const query: Record<string, unknown> = {};
 
         if (search) {
             query.$or = [
@@ -74,7 +74,7 @@ export async function GET(req: NextRequest) {
             responseTime
         });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Search users error:', error);
         return NextResponse.json({ success: false, error: 'Failed to search users' }, { status: 500 });
     }

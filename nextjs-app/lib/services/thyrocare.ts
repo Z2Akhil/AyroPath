@@ -1,3 +1,4 @@
+import type { RequestError } from '@/types/errors';
 import axios from 'axios';
 import Admin from '../models/Admin';
 import AdminSession from '../models/AdminSession';
@@ -54,7 +55,7 @@ export class ThyrocareService {
             if (response.data.response === 'Success' && response.data.apiKey) {
                 this.lastAuthFailure = null;
                 const admin = await Admin.findOrCreateFromThyroCare(response.data, username);
-                const session = await AdminSession.createSingleActiveSession(admin._id as any, response.data, 'AUTO_REFRESH', 'AUTO_REFRESH_SERVICE');
+                const session = await AdminSession.createSingleActiveSession(admin._id, response.data, 'AUTO_REFRESH', 'AUTO_REFRESH_SERVICE');
                 return session;
             } else {
                 // Env credentials were rejected upstream. Unlike the admin's cached password
@@ -90,7 +91,8 @@ export class ThyrocareService {
         return activeSession.thyrocareApiKey;
     }
 
-    static isAuthError(dataOrError: any) {
+    static isAuthError(value: unknown) {
+        const dataOrError = value as Partial<RequestError>;
         if (dataOrError?.response?.status === 401) return true;
         const response = dataOrError?.response?.data?.response || dataOrError?.response || dataOrError?.message || dataOrError;
         const responseStr = (response || '').toString().toLowerCase();

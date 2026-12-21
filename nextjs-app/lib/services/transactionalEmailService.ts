@@ -1,3 +1,6 @@
+import type { RequestError } from '@/types/errors';
+import type { MedicineOrderDocument } from '@/lib/models/MedicineOrder';
+import type { ConsultationAppointmentDocument } from '@/lib/models/ConsultationAppointment';
 import fs from 'fs/promises';
 import path from 'path';
 import { Resend } from 'resend';
@@ -27,7 +30,8 @@ async function sendMail(to: string, subject: string, html: string, attempt = 1):
     const { data, error } = await getResend().emails.send({ from: FROM, to, subject, html });
     if (error) throw error;
     console.log(`[Email/Resend] Sent to ${to}: ${data?.id}`);
-  } catch (resendErr: any) {
+  } catch (cause: unknown) {
+    const resendErr = cause as RequestError;
     const isRateLimit = resendErr?.statusCode === 429 || /rate.?limit|too many/i.test(resendErr?.message ?? '');
     if (isRateLimit && attempt < 3) {
       await new Promise(r => setTimeout(r, 300 * attempt));
@@ -64,7 +68,7 @@ async function render(name: string, vars: Record<string, string>): Promise<strin
   return html;
 }
 
-function buildItemsHtml(items: any[]): string {
+function buildItemsHtml(items: { name: string; quantity?: number; qty?: number; offerPrice?: number; price?: number }[]): string {
   return items.map(it => `
     <tr>
       <td style="padding:8px 12px;border-bottom:1px solid #f0f0f0;font-size:13px;">${it.name}</td>
@@ -73,9 +77,9 @@ function buildItemsHtml(items: any[]): string {
     </tr>`).join('');
 }
 
-function buildPrescriptionHtml(prescription: any): string {
+function buildPrescriptionHtml(prescription?: import('@/lib/models/ConsultationAppointment').Prescription): string {
   if (!prescription?.medicines?.length) return '';
-  const rows = prescription.medicines.map((m: any) => `
+  const rows = prescription.medicines.map((m) => `
     <tr>
       <td style="padding:7px 10px;border-bottom:1px solid #f0f0f0;font-weight:600;font-size:13px;">${m.name}</td>
       <td style="padding:7px 10px;border-bottom:1px solid #f0f0f0;font-size:13px;">${m.dose || '—'}</td>
@@ -100,7 +104,7 @@ function buildPrescriptionHtml(prescription: any): string {
 
 // ── Consultation ──────────────────────────────────────────────────────────────
 
-export async function sendConsultBookedEmail(appt: any): Promise<void> {
+export async function sendConsultBookedEmail(appt: AppointmentEmailData): Promise<void> {
   if (!appt.patientEmail) return;
   const meetLinkHtml = appt.meetLink
     ? `<div style="text-align:center;margin:20px 0;"><a href="${appt.meetLink}" style="display:inline-block;background:#2c5aa0;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:bold;font-size:14px;">Join Video Consultation</a></div>`
@@ -118,7 +122,7 @@ export async function sendConsultBookedEmail(appt: any): Promise<void> {
   await sendMail(appt.patientEmail, 'Booking Received – Ayropath Consultation', html);
 }
 
-export async function sendConsultConfirmedEmail(appt: any): Promise<void> {
+export async function sendConsultConfirmedEmail(appt: AppointmentEmailData): Promise<void> {
   if (!appt.patientEmail) return;
   const meetLinkHtml = appt.meetLink
     ? `<div style="text-align:center;margin:20px 0;"><a href="${appt.meetLink}" style="display:inline-block;background:#2c5aa0;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:bold;font-size:14px;">Join Video Consultation</a></div>`
@@ -136,7 +140,7 @@ export async function sendConsultConfirmedEmail(appt: any): Promise<void> {
   await sendMail(appt.patientEmail, 'Appointment Confirmed – Ayropath', html);
 }
 
-export async function sendConsultCancelledEmail(appt: any): Promise<void> {
+export async function sendConsultCancelledEmail(appt: AppointmentEmailData): Promise<void> {
   if (!appt.patientEmail) return;
   const html = await render('consult-cancelled', {
     patientName: appt.patientName,
@@ -148,7 +152,7 @@ export async function sendConsultCancelledEmail(appt: any): Promise<void> {
   await sendMail(appt.patientEmail, 'Appointment Cancelled – Ayropath', html);
 }
 
-export async function sendConsultRefundInitiatedEmail(appt: any): Promise<void> {
+export async function sendConsultRefundInitiatedEmail(appt: AppointmentEmailData): Promise<void> {
   if (!appt.patientEmail) return;
   const amount = `₹${Number(appt.payment?.refundAmount || appt.finalAmount || 0).toLocaleString('en-IN')}`;
   const html = await render('consult-refund-initiated', {
@@ -162,7 +166,7 @@ export async function sendConsultRefundInitiatedEmail(appt: any): Promise<void> 
   await sendMail(appt.patientEmail, `Refund Initiated – Ayropath Consultation`, html);
 }
 
-export async function sendConsultCompletedEmail(appt: any): Promise<void> {
+export async function sendConsultCompletedEmail(appt: AppointmentEmailData): Promise<void> {
   if (!appt.patientEmail) return;
   const html = await render('consult-completed', {
     patientName: appt.patientName,
@@ -175,15 +179,15 @@ export async function sendConsultCompletedEmail(appt: any): Promise<void> {
 
 // ── Doctor Notifications ──────────────────────────────────────────────────────
 
-async function getDoctorEmail(doctorId: any): Promise<string> {
+async function getDoctorEmail(doctorId: ConsultationAppointmentDocument['doctorId']): Promise<string> {
   try {
     const Doctor = (await import('@/lib/models/Doctor')).default;
     const doc = await Doctor.findById(doctorId).select('email').lean();
-    return (doc as any)?.email || '';
+    return doc?.email || '';
   } catch { return ''; }
 }
 
-export async function sendDoctorNewAppointmentEmail(appt: any): Promise<void> {
+export async function sendDoctorNewAppointmentEmail(appt: AppointmentEmailData): Promise<void> {
   const toEmail = await getDoctorEmail(appt.doctorId);
   if (!toEmail) return;
   const meetLinkHtml = appt.meetLink
@@ -203,7 +207,7 @@ export async function sendDoctorNewAppointmentEmail(appt: any): Promise<void> {
   await sendMail(toEmail, `New Appointment – ${appt.patientName} on ${appt.appointmentDate}`, html);
 }
 
-export async function sendDoctorAppointmentCancelledEmail(appt: any): Promise<void> {
+export async function sendDoctorAppointmentCancelledEmail(appt: AppointmentEmailData): Promise<void> {
   const toEmail = await getDoctorEmail(appt.doctorId);
   if (!toEmail) return;
   const html = await render('doctor-appointment-cancelled', {
@@ -219,16 +223,16 @@ export async function sendDoctorAppointmentCancelledEmail(appt: any): Promise<vo
 
 // ── Medicine Orders ───────────────────────────────────────────────────────────
 
-export async function getMedicineOrderEmail(order: any): Promise<string> {
+export async function getMedicineOrderEmail(order: OrderEmailData): Promise<string> {
   if (order.shippingAddress?.email) return order.shippingAddress.email;
   try {
     const User = (await import('@/lib/models/User')).default;
     const user = await User.findById(order.userId).select('email').lean();
-    return (user as any)?.email || '';
+    return user?.email || '';
   } catch { return ''; }
 }
 
-export async function sendMedicineConfirmedEmail(order: any, toEmail: string): Promise<void> {
+export async function sendMedicineConfirmedEmail(order: OrderEmailData, toEmail: string): Promise<void> {
   if (!toEmail) return;
   const prescriptionNote = order.requiresPrescription
     ? '<p style="background:#fff8e1;border-left:4px solid #f59e0b;padding:10px 14px;border-radius:0 6px 6px 0;margin:16px 0;color:#7c5b00;font-size:13px;"><strong>Prescription Required</strong> — Please upload your prescription via the app to proceed with fulfilment.</p>'
@@ -244,9 +248,9 @@ export async function sendMedicineConfirmedEmail(order: any, toEmail: string): P
   await sendMail(toEmail, `Order Confirmed #${order.orderId} – Ayropath`, html);
 }
 
-export async function sendMedicineShippedEmail(order: any, toEmail: string): Promise<void> {
+export async function sendMedicineShippedEmail(order: OrderEmailData, toEmail: string): Promise<void> {
   if (!toEmail) return;
-  const trackingUrl = (order as any).trackingUrl || '';
+  const trackingUrl = order.trackingUrl || '';
   const trackingBtn = trackingUrl
     ? `<div style="text-align:center;margin:20px 0;"><a href="${trackingUrl}" style="display:inline-block;background:#2c5aa0;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:bold;font-size:14px;">Track Your Order</a></div>`
     : '';
@@ -256,15 +260,15 @@ export async function sendMedicineShippedEmail(order: any, toEmail: string): Pro
   const html = await render('medicine-shipped', {
     fullName: order.shippingAddress?.fullName ?? '',
     orderId: order.orderId,
-    awb: (order as any).awb ?? '—',
-    courierPartner: (order as any).courierPartner ?? 'Delhivery',
+    awb: order.awb ?? '—',
+    courierPartner: order.courierPartner ?? 'Delhivery',
     trackingBtn,
     estimatedDelivery: estimated,
   });
   await sendMail(toEmail, `Order Shipped #${order.orderId} – Ayropath`, html);
 }
 
-export async function sendMedicineDeliveredEmail(order: any, toEmail: string): Promise<void> {
+export async function sendMedicineDeliveredEmail(order: OrderEmailData, toEmail: string): Promise<void> {
   if (!toEmail) return;
   const html = await render('medicine-delivered', {
     fullName: order.shippingAddress?.fullName ?? '',
@@ -274,9 +278,9 @@ export async function sendMedicineDeliveredEmail(order: any, toEmail: string): P
   await sendMail(toEmail, `Order Delivered #${order.orderId} – Ayropath`, html);
 }
 
-export async function sendMedicineCancelledEmail(order: any, toEmail: string): Promise<void> {
+export async function sendMedicineCancelledEmail(order: OrderEmailData, toEmail: string): Promise<void> {
   if (!toEmail) return;
-  const paid = (order as any).payment?.status === 'paid';
+  const paid = order.payment?.status === 'paid';
   const refundNote = paid
     ? 'Your refund will be processed to the original payment method within 5–7 business days.'
     : 'No payment was charged for this order.';
@@ -289,7 +293,7 @@ export async function sendMedicineCancelledEmail(order: any, toEmail: string): P
   await sendMail(toEmail, `Order Cancelled #${order.orderId} – Ayropath`, html);
 }
 
-export async function sendMedicineReturnApprovedEmail(order: any, toEmail: string, returnAwb?: string): Promise<void> {
+export async function sendMedicineReturnApprovedEmail(order: OrderEmailData, toEmail: string, returnAwb?: string): Promise<void> {
   if (!toEmail) return;
   const awbLine = returnAwb
     ? `<p style="margin:8px 0;font-size:14px;color:#333;"><strong>Return AWB:</strong> ${returnAwb}</p>`
@@ -308,7 +312,7 @@ export async function sendMedicineReturnApprovedEmail(order: any, toEmail: strin
   await sendMail(toEmail, `Return Approved – Keep Items Ready #${order.orderId}`, html);
 }
 
-export async function sendMedicineReturnRequestedEmail(order: any, toEmail: string): Promise<void> {
+export async function sendMedicineReturnRequestedEmail(order: OrderEmailData, toEmail: string): Promise<void> {
   if (!toEmail) return;
   const html = await render('medicine-return-requested', {
     fullName: order.shippingAddress?.fullName ?? '',
@@ -318,9 +322,9 @@ export async function sendMedicineReturnRequestedEmail(order: any, toEmail: stri
   await sendMail(toEmail, `Return Request Received #${order.orderId} – Ayropath`, html);
 }
 
-export async function sendMedicineRefundInitiatedEmail(order: any, toEmail: string): Promise<void> {
+export async function sendMedicineRefundInitiatedEmail(order: OrderEmailData, toEmail: string): Promise<void> {
   if (!toEmail) return;
-  const amount = `₹${Number((order.payment as any)?.refundAmount || order.grandTotal || 0).toLocaleString('en-IN')}`;
+  const amount = `₹${Number(order.payment?.refundAmount || order.grandTotal || 0).toLocaleString('en-IN')}`;
   const html = await render('medicine-refund-initiated', {
     fullName: order.shippingAddress?.fullName ?? '',
     orderId: order.orderId,
@@ -328,3 +332,6 @@ export async function sendMedicineRefundInitiatedEmail(order: any, toEmail: stri
   });
   await sendMail(toEmail, `Refund Initiated #${order.orderId} – Ayropath`, html);
 }
+
+type AppointmentEmailData = Omit<ConsultationAppointmentDocument, keyof import('mongoose').Document> & { _id: import('mongoose').Types.ObjectId };
+type OrderEmailData = Omit<MedicineOrderDocument, keyof import('mongoose').Document>;

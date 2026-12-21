@@ -1,12 +1,13 @@
 'use client';
 
+import type { CustomerUser } from '@/types/admin';
 import React, { useState, useMemo } from 'react';
-import { Search, Users, Check, RefreshCw, Filter, User, Globe, MousePointer2 } from 'lucide-react';
+import { Search, Users, Check, RefreshCw, User, Globe, MousePointer2 } from 'lucide-react';
 
 interface UserSelectorProps {
-    users: any[];
-    selectedUsers: any[];
-    setSelectedUsers: (users: any[]) => void;
+    users: CustomerUser[];
+    selectedUsers: CustomerUser[];
+    setSelectedUsers: (users: CustomerUser[]) => void;
     loading?: boolean;
     onRefresh: () => void;
 }
@@ -37,7 +38,7 @@ const UserSelector: React.FC<UserSelectorProps> = ({
         });
     }, [users, searchTerm, filterType]);
 
-    const toggleUser = (user: any) => {
+    const toggleUser = (user: CustomerUser) => {
         if (selectionMode === 'single') {
             setSelectedUsers([user]);
             return;
@@ -67,10 +68,6 @@ const UserSelector: React.FC<UserSelectorProps> = ({
         setSelectedUsers(selectedUsers.filter(u => !filteredIds.has(u._id)));
     };
 
-    const handleAllUsersMode = () => {
-        setSelectionMode('all');
-        setSelectedUsers([...users]);
-    };
 
     return (
         <div className="flex flex-col h-full space-y-6">
@@ -84,7 +81,7 @@ const UserSelector: React.FC<UserSelectorProps> = ({
                     <button
                         key={mode.id}
                         onClick={() => {
-                            setSelectionMode(mode.id as any);
+                            setSelectionMode(mode.id as typeof selectionMode);
                             if (mode.id === 'all') setSelectedUsers([...users]);
                             else if (selectionMode === 'all') setSelectedUsers([]);
                         }}

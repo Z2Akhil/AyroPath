@@ -1,5 +1,6 @@
 'use client';
 
+import { useHydrated } from '@/hooks/useHydrated';
 import { useState, useEffect, useRef, ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
@@ -44,7 +45,6 @@ interface DesktopNavProps {
 const DesktopNav = ({ user, onLogin, onLogout }: DesktopNavProps) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [ordersExpanded, setOrdersExpanded] = useState(false);
-  const router = useRouter();
 
   const handleLogoutClick = () => {
     onLogout();
@@ -263,7 +263,7 @@ interface HeaderProps {
 
 const Header = ({ children }: HeaderProps) => {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [showPillBar, setShowPillBar] = useState(false);
   const [showVisitorNudge, setShowVisitorNudge] = useState(false);
@@ -283,7 +283,6 @@ const Header = ({ children }: HeaderProps) => {
   const { openAuth } = useAuthModal();
   const router = useRouter();
 
-  useEffect(() => { setMounted(true); }, []);
 
   // Scroll direction with 10px dead-zone to prevent jitter
   useEffect(() => {

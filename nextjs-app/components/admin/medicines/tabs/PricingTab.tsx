@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useFormContext } from 'react-hook-form';
-import { IndianRupee, Package, Factory } from 'lucide-react';
+import { IndianRupee, Package, Factory, type LucideIcon } from 'lucide-react';
 import { MedicineFormValues } from '@/types/medicine';
 
 const inputClass = "w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder-gray-400 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white transition-all";
@@ -23,7 +23,7 @@ function Field({ label, required, error, children, hint }: {
 }
 
 function SectionCard({ icon: Icon, title, color, children }: {
-  icon: any; title: string; color: string; children: React.ReactNode;
+  icon: LucideIcon; title: string; color: string; children: React.ReactNode;
 }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">

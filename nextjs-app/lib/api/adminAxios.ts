@@ -61,7 +61,7 @@ adminAxios.interceptors.response.use(
                 }
 
                 if (!window.location.pathname.includes('/admin/login')) {
-                    window.location.href = '/admin/login';
+                    window.location.href = new URL('/admin/login', window.location.origin).href;
                 }
             }
             // 403 = endpoint is admin-only, token is valid → don't redirect, just reject

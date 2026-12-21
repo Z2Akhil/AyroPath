@@ -23,6 +23,7 @@ export type ConcernGroup = {
 };
 
 export default async function HealthConcernSection() {
+    let active: ConcernGroup[];
     try {
         await connectToDatabase();
 
@@ -49,11 +50,12 @@ export default async function HealthConcernSection() {
             })
         );
 
-        const active = concernsData.filter((c) => c.products.length > 0);
+        active = concernsData.filter((c) => c.products.length > 0);
         if (active.length === 0) return null;
 
-        return <HealthConcernTabs concerns={active} />;
+
     } catch {
         return null;
     }
+    return <HealthConcernTabs concerns={active} />;
 }

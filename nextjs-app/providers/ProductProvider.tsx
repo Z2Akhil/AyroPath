@@ -26,7 +26,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     const [tests, setTests] = useState<Product[]>([]);
     const [offers, setOffers] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
-    const [loadingMore, setLoadingMore] = useState(false);
+    const loadingMore = false;
     const [error, setError] = useState<string | null>(null);
     const [hasMoreProducts, setHasMoreProducts] = useState(true);
 

@@ -1,7 +1,34 @@
+import type { DelhiveryEvent } from '@/lib/services/delhiveryService';
 import mongoose, { Schema, Document, Model } from 'mongoose';
 import type { MedicineOrder, MedicineOrderStatus } from '@/types/medicineOrder';
 
-export interface MedicineOrderDocument extends Omit<MedicineOrder, '_id'>, Document {}
+// The API serializes ObjectIds and dates as strings. Keep the corresponding
+// database fields native for queries and updates.
+type StoredItem = Omit<MedicineOrder['items'][number], 'medicineId' | 'thumbnail'> & {
+  medicineId: mongoose.Types.ObjectId;
+  thumbnail?: MedicineOrder['items'][number]['thumbnail'] | null;
+};
+type StoredDates<T, K extends keyof T> = Omit<T, K> & { [P in K]?: Date };
+
+export interface MedicineOrderDocument extends Omit<MedicineOrder,
+  '_id' | 'userId' | 'items' | 'payment' | 'prescriptions' | 'estimatedDelivery' |
+  'deliveredAt' | 'cancelledAt' | 'courierStatusUpdatedAt' | 'courierStatusHistory' |
+  'returnRequest' | 'prescriptionRef' | 'expiresAt' | 'createdAt' | 'updatedAt'>, Document {
+  userId: mongoose.Types.ObjectId;
+  items: StoredItem[];
+  payment: StoredDates<MedicineOrder['payment'], 'paidAt' | 'refundInitiatedAt' | 'refundCompletedAt'>;
+  prescriptions: { url: string; publicId: string; uploadedAt: Date }[];
+  estimatedDelivery?: Date;
+  deliveredAt?: Date;
+  cancelledAt?: Date;
+  courierStatusUpdatedAt?: Date;
+  courierStatusHistory?: DelhiveryEvent[];
+  returnRequest?: StoredDates<NonNullable<MedicineOrder['returnRequest']>, 'requestedAt' | 'approvedAt' | 'receivedAt' | 'refundSentAt'>;
+  prescriptionRef?: mongoose.Types.ObjectId;
+  expiresAt?: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
 
 const OrderItemSchema = new Schema(
   {
@@ -134,7 +161,7 @@ const STATUS_VALUES: MedicineOrderStatus[] = [
 const MedicineOrderSchema = new Schema<MedicineOrderDocument>(
   {
     orderId: { type: String, required: true, unique: true },
-    userId: { type: Schema.Types.ObjectId as any, ref: 'User', required: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     items: { type: [OrderItemSchema], required: true },
     shippingAddress: { type: AddressSchema, required: true },
     payment: { type: PaymentSchema, default: () => ({}) },

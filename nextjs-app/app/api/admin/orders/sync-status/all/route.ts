@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
             ...result
         });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Batch order status sync error:', error);
         return NextResponse.json({ success: false, error: 'Failed to sync all orders status' }, { status: 500 });
     }

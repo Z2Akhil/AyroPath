@@ -33,9 +33,9 @@ export async function GET(req: NextRequest) {
         ] = await Promise.all([
             MedicineOrder.countDocuments({}),
 
-            MedicineOrder.countDocuments({ createdAt: { $gte: today } } as any),
+            MedicineOrder.countDocuments({ createdAt: { $gte: today } }),
 
-            MedicineOrder.countDocuments({ createdAt: { $gte: monthStart } } as any),
+            MedicineOrder.countDocuments({ createdAt: { $gte: monthStart } }),
 
             MedicineOrder.aggregate([
                 { $group: { _id: '$status', count: { $sum: 1 } } },
@@ -73,11 +73,11 @@ export async function GET(req: NextRequest) {
                 $expr: { $lte: ['$stockQuantity', '$lowStockThreshold'] },
                 inStock: true,
                 isPublished: true,
-            } as any)
+            })
                 .select('name slug stockQuantity lowStockThreshold')
                 .limit(10)
                 .lean()
-                .catch(() => [] as any[]),
+                .catch(() => [] ),
 
             // Last 7 days revenue trend
             MedicineOrder.aggregate([
@@ -102,14 +102,14 @@ export async function GET(req: NextRequest) {
             isPublished: true,
         }).select('name slug stockQuantity lowStockThreshold').limit(10).lean();
 
-        const statusMap = Object.fromEntries(byStatus.map((b: any) => [b._id, b.count]));
+        const statusMap = Object.fromEntries(byStatus.map((b) => [b._id, b.count]));
         const totalRevenue  = revenueAll[0]?.total    || 0;
         const totalPaidCount = revenueAll[0]?.count   || 0;
         const monthRevenue  = revenueMonth[0]?.total  || 0;
         const avgOrderValue = totalPaidCount > 0 ? Math.round(totalRevenue / totalPaidCount) : 0;
 
         // Fill missing days in trend
-        const trendMap = Object.fromEntries(trend.map((t: any) => [t._id, t]));
+        const trendMap = Object.fromEntries(trend.map((t) => [t._id, t]));
         const trendFilled: { date: string; revenue: number; orders: number }[] = [];
         for (let i = 0; i < 7; i++) {
             const d = new Date(sevenDaysAgo);

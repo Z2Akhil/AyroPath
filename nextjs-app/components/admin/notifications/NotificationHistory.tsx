@@ -1,24 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-    Search,
-    History,
-    Clock,
-    CheckCircle,
-    AlertCircle,
-    ChevronRight,
-    Filter,
-    RefreshCw,
-    Mail,
-    User,
-    ArrowRight,
-    RotateCcw
-} from 'lucide-react';
+import { useLoad } from '@/hooks/useLoad';
+import React, { useState, useCallback } from 'react';
+import { Search, History, Clock, CheckCircle, AlertCircle, ChevronRight, RefreshCw, Mail, User, RotateCcw } from 'lucide-react';
 import { adminNotificationApi } from '@/lib/api/adminNotificationApi';
 
 const NotificationHistory = () => {
-    const [history, setHistory] = useState<any[]>([]);
+    const [history, setHistory] = useState<HistoryEntry[]>([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
@@ -77,9 +65,7 @@ const NotificationHistory = () => {
         }
     }, [page, searchTerm, statusFilter]);
 
-    useEffect(() => {
-        fetchHistory();
-    }, [fetchHistory]);
+    useLoad(fetchHistory);
 
     const getStatusStyle = (status: string) => {
         switch (status) {
@@ -274,3 +260,14 @@ const NotificationHistory = () => {
 };
 
 export default NotificationHistory;
+
+interface HistoryEntry {
+    _id: string;
+    subject: string;
+    emailType: string;
+    status: string;
+    recipientCount: number;
+    deliveredCount: number;
+    failedCount: number;
+    createdAt: string;
+}

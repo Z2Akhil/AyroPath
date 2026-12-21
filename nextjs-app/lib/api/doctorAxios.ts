@@ -29,7 +29,7 @@ doctorAxios.interceptors.response.use(
             if (typeof window !== 'undefined') {
                 localStorage.removeItem('doctor_auth');
                 if (!window.location.pathname.includes('/admin/login')) {
-                    window.location.href = '/admin/login';
+                    window.location.href = new URL('/admin/login', window.location.origin).href;
                 }
             }
         }

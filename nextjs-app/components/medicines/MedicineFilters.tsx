@@ -22,9 +22,6 @@ interface Props {
   onClose?: () => void;
 }
 
-const INITIAL: FilterState = {
-  category: '', type: '', rxOnly: '', inStock: false, hasDiscount: false, minPrice: '', maxPrice: '',
-};
 
 const label = 'block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2';
 const select = 'w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-800 outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all';
@@ -33,7 +30,7 @@ const hasActiveFilters = (f: FilterState) =>
   f.category || f.type || f.rxOnly !== '' || f.inStock || f.hasDiscount || f.minPrice || f.maxPrice;
 
 export default function MedicineFilters({ filters, onChange, onReset, isOpen = true, onClose }: Props) {
-  const set = (key: keyof FilterState, value: any) => onChange({ ...filters, [key]: value });
+  const set = (key: keyof FilterState, value: FilterState[keyof FilterState]) => onChange({ ...filters, [key]: value });
 
   if (!isOpen) return null;
 

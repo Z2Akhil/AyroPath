@@ -77,7 +77,8 @@ export async function GET(req: NextRequest) {
             pagination: result.pagination,
             message: 'SMS history fetched successfully',
         });
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         const responseTime = Date.now() - startTime;
         console.error('❌ SMS history fetch failed:', error.message);
 

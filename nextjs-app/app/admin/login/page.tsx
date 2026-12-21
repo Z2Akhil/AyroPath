@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAdminAuth } from '@/providers/AdminAuthProvider';
 import { staffAuthService } from '@/lib/api/staffAuthService';
@@ -26,11 +26,10 @@ export default function UnifiedLoginPage() {
     const [loading, setLoading]   = useState(false);
     const [error, setError]       = useState('');
 
-    // Clear error on input change
     useEffect(() => {
-        setError('');
         clearAdminError();
-    }, [username, password, role]);
+    }, [clearAdminError, username, password, role]);
+
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -65,7 +64,8 @@ export default function UnifiedLoginPage() {
                     setError('Invalid credentials');
                 }
             }
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as Error;
             setError(err.message || 'Login failed');
         } finally {
             setLoading(false);
@@ -96,7 +96,7 @@ export default function UnifiedLoginPage() {
                         <button
                             key={r}
                             type="button"
-                            onClick={() => setRole(r)}
+                            onClick={() => { if (r !== role) { setRole(r); setError(''); } }}
                             className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all duration-150 ${
                                 role === r
                                     ? `${ROLE_CONFIG[r].color} text-white shadow-sm`
@@ -122,7 +122,7 @@ export default function UnifiedLoginPage() {
                             <input
                                 type="text"
                                 value={username}
-                                onChange={e => setUsername(e.target.value)}
+                                onChange={e => { setUsername(e.target.value); setError(''); }}
                                 placeholder="Enter your username"
                                 autoComplete="username"
                                 disabled={isSubmitting}
@@ -136,7 +136,7 @@ export default function UnifiedLoginPage() {
                             <input
                                 type="password"
                                 value={password}
-                                onChange={e => setPassword(e.target.value)}
+                                onChange={e => { setPassword(e.target.value); setError(''); }}
                                 placeholder="Enter your password"
                                 autoComplete="current-password"
                                 disabled={isSubmitting}

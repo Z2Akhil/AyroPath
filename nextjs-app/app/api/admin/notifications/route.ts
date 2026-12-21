@@ -1,9 +1,10 @@
 export const dynamic = 'force-dynamic';
+import type { CustomerUser } from '@/types/admin';
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminOrStaffAuth } from '@/lib/auth';
+import { adminOrStaffAuth } from '@/lib/auth';
 import { PERMISSIONS } from '@/lib/constants/permissions';
 import connectDB from '@/lib/db/mongoose';
-import Notification from '@/lib/models/Notification';
+import Notification, { type INotification } from '@/lib/models/Notification';
 import User from '@/lib/models/User';
 import AdminActivity from '@/lib/models/AdminActivity';
 
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
         const status = searchParams.get('status');
         const search = searchParams.get('search');
 
-        const query: any = {};
+        const query: Record<string, unknown> = {};
         if (status && status !== 'all') {
             query.status = status;
         }
@@ -54,7 +55,7 @@ export async function GET(req: NextRequest) {
             }
         });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Fetch Notifications Error:', error);
         return NextResponse.json({ success: false, error: 'Failed to fetch notification history' }, { status: 500 });
     }
@@ -96,13 +97,14 @@ export async function POST(req: NextRequest) {
         }
 
         // Get users with their emails
-        let users: any[];
+        let users: CustomerUser[];
         try {
             users = await User.find({
                 _id: { $in: userIds },
                 email: { $exists: true, $ne: null, $nin: [''] }
             }).select('_id email firstName lastName');
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as Error;
             console.error('❌ Error fetching users:', err);
             return NextResponse.json({ success: false, error: `User fetch failed: ${err.message}` }, { status: 500 });
         }
@@ -115,7 +117,7 @@ export async function POST(req: NextRequest) {
         }
 
         // Create the notification record
-        let notification: any;
+        let notification: INotification;
         try {
             notification = new Notification({
                 subject,
@@ -128,21 +130,23 @@ export async function POST(req: NextRequest) {
                 })),
                 totalRecipients: users.length,
                 recipientCount: users.length,
-                createdBy: (auth as any).admin?._id,
+                createdBy: auth.admin?._id,
                 status: 'sending',
                 startedAt: new Date()
             });
             await notification.save();
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as Error;
             console.error('❌ Error saving notification:', err);
             return NextResponse.json({ success: false, error: `Notification save failed: ${err.message}` }, { status: 500 });
         }
 
         // Import email service
-        let emailService: any;
+        let emailService: typeof import('@/lib/services/emailService').default;
         try {
             emailService = (await import('@/lib/services/emailService')).default;
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as Error;
             console.error('❌ Error importing emailService:', err);
             return NextResponse.json({ success: false, error: `Email service import failed: ${err.message}` }, { status: 500 });
         }
@@ -170,7 +174,8 @@ export async function POST(req: NextRequest) {
         // Process results and update recipients
         let sentCount = 0;
         let failedCount = 0;
-        const updatedRecipients = notification.recipients.map((recipient: any) => {
+        const updatedRecipients = notification.recipients.map((recipient) => {
+            const record = recipient as typeof recipient & { toObject(): typeof recipient };
             const resultIndex = users.findIndex(u => u._id.toString() === recipient.userId.toString());
             if (resultIndex === -1) return recipient;
 
@@ -178,8 +183,8 @@ export async function POST(req: NextRequest) {
             if (sendResult.status === 'fulfilled' && sendResult.value.success) {
                 sentCount++;
                 return {
-                    ...recipient.toObject(),
-                    status: 'sent',
+                    ...record.toObject(),
+                    status: 'sent' as const,
                     sentAt: new Date(),
                     messageId: sendResult.value.messageId
                 };
@@ -189,8 +194,8 @@ export async function POST(req: NextRequest) {
                     ? sendResult.reason?.message
                     : sendResult.value?.error;
                 return {
-                    ...recipient.toObject(),
-                    status: 'failed',
+                    ...record.toObject(),
+                    status: 'failed' as const,
                     error: errorMsg || 'Unknown error'
                 };
             }
@@ -207,22 +212,23 @@ export async function POST(req: NextRequest) {
 
         // Update the notification with results
         try {
-            notification.recipients = updatedRecipients as any;
+            notification.recipients = updatedRecipients;
             notification.sentCount = sentCount;
             notification.deliveredCount = sentCount;
             notification.failedCount = failedCount;
             notification.status = finalStatus;
             notification.completedAt = new Date();
             await notification.save();
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as Error;
             console.error('❌ Error updating notification results:', err);
             return NextResponse.json({ success: false, error: `Result save failed: ${err.message}` }, { status: 500 });
         }
 
         const responseTime = Date.now() - startTime;
 
-        const adminId = (auth as any).admin?._id;
-        const sessionId = (auth as any).session?._id;
+        const adminId = auth.admin?._id;
+        const sessionId = auth.session?._id;
         try {
             if (adminId) await AdminActivity.logActivity({
                 adminId,
@@ -230,14 +236,15 @@ export async function POST(req: NextRequest) {
                 action: 'NOTIFICATIONS_SEND',
                 description: `Sent ${emailType || 'promotional'} notification: "${subject}" to ${users.length} users (${sentCount} successful, ${failedCount} failed)`,
                 resource: 'notifications',
-                resourceId: notification._id,
+                resourceId: notification._id.toString(),
                 endpoint: '/api/admin/notifications',
                 method: 'POST',
                 statusCode: 201,
                 responseTime,
                 metadata: { subject, recipientCount: users.length, sentCount, failedCount, status: finalStatus }
             });
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as Error;
             console.error('⚠️ AdminActivity log failed (non-fatal):', err.message);
         }
 
@@ -257,7 +264,8 @@ export async function POST(req: NextRequest) {
             }
         }, { status: 201 });
 
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         console.error('Send Notification Error:', error);
         return NextResponse.json({ success: false, error: `Failed to send notification: ${error.message}` }, { status: 500 });
     }

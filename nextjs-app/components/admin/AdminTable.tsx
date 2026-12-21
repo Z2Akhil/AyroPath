@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import NextImage from 'next/image';
+import React, { useState, useMemo, useRef } from "react";
 import { Pencil, RefreshCw, CheckCircle, AlertCircle, Search, ImagePlus, X, Loader } from "lucide-react";
 import { adminProductApi } from "@/lib/api/adminProductApi";
 import Pagination from "@/components/common/Pagination";
@@ -12,9 +13,9 @@ export interface AdminProduct {
     category?: string;
     thyrocareRate: number;
     thyrocareMargin: number;
-    childs: any[];
+    childs: unknown[];
     imageLocation?: string;
-    imageMaster: any[];
+    imageMaster: unknown[];
     customImage?: { url: string; publicId: string } | null;
     testCount?: number;
     bookedCount?: number;
@@ -97,7 +98,7 @@ const PackageImageCell: React.FC<{
             {/* Thumbnail */}
             <div className="relative w-9 h-9 rounded-lg overflow-hidden bg-gray-100 border border-gray-200 shrink-0">
                 {displayUrl && !imgError ? (
-                    <img
+                    <NextImage unoptimized width={128} height={128} loading="eager"
                         src={displayUrl}
                         alt={item.name}
                         className="w-full h-full object-cover"
@@ -162,15 +163,13 @@ const AdminTable: React.FC<AdminTableProps> = ({ data, onDataUpdate }) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(10);
 
-    useEffect(() => {
+    const [previousData, setPreviousData] = useState(data);
+    if (previousData !== data) {
+        setPreviousData(data);
         setLocalData(data || []);
         setUnsavedChanges({});
-    }, [data]);
+    }
 
-    // Reset to first page when search or sort changes
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [searchTerm, sortOption]);
 
     const hideCategory = localData.length > 0 && localData[0]?.type === "OFFER";
     const showImageCol = localData.length > 0 && (localData[0]?.type === "PROFILE" || localData[0]?.type === "POP" || localData[0]?.type === "OFFER");
@@ -358,13 +357,13 @@ const AdminTable: React.FC<AdminTableProps> = ({ data, onDataUpdate }) => {
                         placeholder={`Search by ID, name${hideCategory ? "" : " or category"}...`}
                         className="pl-10 pr-4 py-2.5 border border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-50 focus:outline-none transition-all rounded-xl w-full text-sm"
                         value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
+                        onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
                     />
                 </div>
 
                 <select
                     value={sortOption}
-                    onChange={(e) => setSortOption(e.target.value)}
+                    onChange={(e) => { setSortOption(e.target.value); setCurrentPage(1); }}
                     className="border border-gray-200 py-2.5 px-4 rounded-xl w-full md:w-1/4 focus:border-blue-500 focus:ring-4 focus:ring-blue-50 focus:outline-none transition-all text-sm bg-gray-50/50"
                 >
                     <option value="">Sort By</option>

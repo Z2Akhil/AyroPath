@@ -76,7 +76,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
         return NextResponse.json({ success: true, url: result.url, publicId: result.publicId });
 
-    } catch (err: any) {
+    } catch (err: unknown) {
         console.error('[product image upload]', err);
         return NextResponse.json({ success: false, error: 'Upload failed' }, { status: 500 });
     }
@@ -114,7 +114,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
 
         return NextResponse.json({ success: true });
 
-    } catch (err: any) {
+    } catch (err: unknown) {
         console.error('[product image delete]', err);
         return NextResponse.json({ success: false, error: 'Delete failed' }, { status: 500 });
     }

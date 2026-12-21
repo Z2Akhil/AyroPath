@@ -66,4 +66,4 @@ export const HEALTH_CONCERNS = [
 ] as const;
 
 export type HealthConcernId = (typeof HEALTH_CONCERNS)[number]['id'];
-export const CONCERN_BY_ID = new Map(HEALTH_CONCERNS.map((c) => [c.id, c]));
+export const CONCERN_BY_ID = new Map<string, (typeof HEALTH_CONCERNS)[number]>(HEALTH_CONCERNS.map((c) => [c.id, c]));

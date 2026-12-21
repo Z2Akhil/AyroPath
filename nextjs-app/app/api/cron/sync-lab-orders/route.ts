@@ -42,7 +42,8 @@ export async function POST(req: NextRequest) {
             failed:        result.failed,
             statusChanged: result.statusChanged,
         });
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         console.error('[Cron] Lab order sync error:', error);
         return NextResponse.json(
             { success: false, error: error.message || 'Sync failed' },

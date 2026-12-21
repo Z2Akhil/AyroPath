@@ -5,7 +5,7 @@ import { Mail, Send, AlertCircle, CheckCircle, Clock } from 'lucide-react';
 import { adminNotificationApi } from '@/lib/api/adminNotificationApi';
 
 const NotificationStats = () => {
-    const [stats, setStats] = useState<any>(null);
+    const [stats, setStats] = useState<Record<string, number> | null>(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {

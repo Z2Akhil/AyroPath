@@ -1,6 +1,7 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useLoad } from '@/hooks/useLoad';
+import React, { useCallback, createContext, useContext, useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { staffAuthService } from '@/lib/api/staffAuthService';
 import { StaffProfile } from '@/types/staff';
@@ -28,11 +29,8 @@ export const StaffAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const router   = useRouter();
     const pathname = usePathname();
 
-    useEffect(() => {
-        checkAuthStatus();
-    }, []);
 
-    const checkAuthStatus = () => {
+    const checkAuthStatus = useCallback(() => {
         try {
             const authenticated = staffAuthService.isAuthenticated();
             setIsAuthenticated(authenticated);
@@ -44,7 +42,8 @@ export const StaffAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         } finally {
             setIsLoading(false);
         }
-    };
+    }, []);
+    useLoad(checkAuthStatus);
 
     const login = async (username: string, password: string) => {
         setIsLoading(true);
@@ -57,7 +56,8 @@ export const StaffAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 return { success: true };
             }
             return { success: false, error: 'Login failed' };
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as Error;
             const msg = err.message || 'Login failed';
             setError(msg);
             return { success: false, error: msg };

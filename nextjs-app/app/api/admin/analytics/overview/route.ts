@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
         console.log('Fetching analytics overview', { startDate, endDate });
 
         // Date range filter
-        const dateFilter: any = {};
+        const dateFilter: Record<string, unknown> = {};
         if (startDate) {
             dateFilter.$gte = new Date(startDate);
         }
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
         }
 
         // Get order analytics
-        const orderMatch: any = {};
+        const orderMatch: Record<string, unknown> = {};
         if (startDate || endDate) {
             orderMatch.createdAt = dateFilter;
         }
@@ -132,7 +132,8 @@ export async function GET(req: NextRequest) {
             }
         });
 
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         const responseTime = Date.now() - startTime;
         console.error('Analytics overview fetch error:', error);
 

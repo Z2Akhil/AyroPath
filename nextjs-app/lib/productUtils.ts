@@ -1,5 +1,5 @@
 // Get the display price for a product
-export const getProductDisplayPrice = (product: any) => {
+export const getProductDisplayPrice = (product: import('@/types').Product) => {
   if (!product) {
     return { displayPrice: 0, originalPrice: 0, hasDiscount: false, discountPercentage: 0 };
   }
@@ -28,18 +28,16 @@ export const getProductDisplayPrice = (product: any) => {
   };
 };
 
-export const getImageUrl = (product: any) => {
+export const getImageUrl = (product: import('@/types').Product) => {
   if (!product) return "/packagePic.webp";
 
   // Priority: custom uploaded image → Thyrocare image → fallback
   if (product.customImage?.url) return product.customImage.url;
 
   // Get raw path from various possible fields
-  let rawPath = product.imageLocation || product.thyrocareData?.imageLocation ||
+  const rawPath = product.imageLocation || product.thyrocareData?.imageLocation ||
     product.imageMaster?.[0]?.imgLocations ||
     product.thyrocareData?.imageMaster?.[0]?.imgLocations;
-
-
 
   if (!rawPath) return "/packagePic.webp";
 
@@ -49,7 +47,7 @@ export const getImageUrl = (product: any) => {
   // If it's a Thyrocare URL
   if (rawPath.includes("thyrocare.com")) {
     // Force HTTPS for mixed content issues and encode spaces
-    let secureUrl = rawPath.replace(/^http:\/\//, "https://");
+    const secureUrl = rawPath.replace(/^http:\/\//, "https://");
     return encodeURI(secureUrl);
   }
 
@@ -71,12 +69,10 @@ export const getImageUrl = (product: any) => {
   const apiBase = typeof window !== 'undefined'
     ? ''
     : (process.env.NEXT_PUBLIC_API_URL || '');
-  
+
   if (!apiBase) {
     return `/${cleanPath}`;
   }
 
   return `${apiBase}/${cleanPath}`;
 };
-
-

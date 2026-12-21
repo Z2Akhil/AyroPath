@@ -1,3 +1,4 @@
+import type { RequestError } from '@/types/errors';
 import { NextRequest, NextResponse } from 'next/server';
 import { ThyrocareService } from '@/lib/services/thyrocare';
 import axios from 'axios';
@@ -32,7 +33,8 @@ export async function POST(req: NextRequest) {
 
         return NextResponse.json({ success: true, data });
 
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as RequestError;
         console.error('Appointment slots error:', error);
         return NextResponse.json({
             success: false,

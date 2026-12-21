@@ -1,3 +1,4 @@
+import type { RequestError } from '@/types/errors';
 import { axiosInstance as api } from "./axiosInstance";
 import { Address, User } from "@/types";
 
@@ -23,7 +24,8 @@ export const authApi = {
         try {
             const response = await api.post('/auth/otp/request', { mobileNumber, purpose });
             return response.data;
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             throw new Error(error.response?.data?.message || 'Failed to send OTP');
         }
     },
@@ -33,7 +35,8 @@ export const authApi = {
         try {
             const response = await api.post('/auth/otp-login', { mobileNumber, otp });
             return response.data;
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             throw new Error(error.response?.data?.message || 'OTP verification failed');
         }
     },
@@ -43,7 +46,8 @@ export const authApi = {
         try {
             const response = await api.post('/auth/otp-register', { mobileNumber, firstName, email });
             return response.data;
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             throw new Error(error.response?.data?.message || 'Registration failed');
         }
     },
@@ -57,7 +61,8 @@ export const authApi = {
         try {
             const response = await api.put('/user/profile', profileData);
             return response.data;
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             throw new Error(error.response?.data?.message || 'Failed to update profile');
         }
     },
@@ -72,7 +77,8 @@ export const authApi = {
         try {
             const response = await api.post('/user/addresses', address);
             return response.data;
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             throw new Error(error.response?.data?.message || 'Failed to add address');
         }
     },
@@ -81,7 +87,8 @@ export const authApi = {
         try {
             const response = await api.put(`/user/addresses/${id}`, address);
             return response.data;
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             throw new Error(error.response?.data?.message || 'Failed to update address');
         }
     },
@@ -90,7 +97,8 @@ export const authApi = {
         try {
             const response = await api.delete(`/user/addresses/${id}`);
             return response.data;
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             throw new Error(error.response?.data?.message || 'Failed to delete address');
         }
     },

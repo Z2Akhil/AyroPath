@@ -1,10 +1,11 @@
 'use client';
 
+import type { RequestError } from '@/types/errors';
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminStaffApi } from '@/lib/api/adminStaffApi';
 import { useToast } from '@/providers/ToastProvider';
-import { PERMISSION_GROUPS, PERMISSIONS, Permission, FULL_ACCESS_SECTIONS } from '@/lib/constants/permissions';
+import { PERMISSION_GROUPS, Permission, FULL_ACCESS_SECTIONS } from '@/lib/constants/permissions';
 import { useAdminAuth } from '@/providers/AdminAuthProvider';
 import AccessDenied from '@/components/admin/AccessDenied';
 
@@ -65,7 +66,8 @@ export default function AddStaffPage() {
             });
             toast.success('Staff member created');
             router.push('/admin/staff');
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as RequestError;
             toast.error(err?.response?.data?.error || 'Failed to create staff');
         } finally {
             setSaving(false);
@@ -96,7 +98,7 @@ export default function AddStaffPage() {
                                 <label className="block text-xs font-medium text-gray-600 mb-1">{label}</label>
                                 <input
                                     type={type}
-                                    value={(form as any)[field]}
+                                    value={form[field]}
                                     onChange={e => setField(field, e.target.value)}
                                     placeholder={placeholder}
                                     className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors[field] ? 'border-red-400' : 'border-gray-300'}`}

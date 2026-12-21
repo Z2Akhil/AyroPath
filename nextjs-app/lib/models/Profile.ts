@@ -1,3 +1,4 @@
+import type { RawCatalogProduct, Product } from '@/types';
 import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IProfile extends Document {
@@ -67,7 +68,7 @@ export interface IProfile extends Document {
   isFeatured: boolean;
   featuredOrder: number;
   lastSynced: Date;
-  getCombinedData(): any;
+  getCombinedData(): Product;
 }
 
 export interface IProfileModel extends mongoose.Model<IProfile> {
@@ -199,7 +200,7 @@ ProfileSchema.methods.getCombinedData = function () {
     actualMargin: thyrocareMargin - (thyrocareRate - sellingPrice),
     customImage: (() => {
       // Access raw _doc to bypass any Mongoose schema cache issue
-      const raw = (this as any)._doc?.customImage ?? (this as any).customImage;
+      const raw = (this)._doc?.customImage ?? (this).customImage;
       return raw?.url ? { url: raw.url, publicId: raw.publicId } : null;
     })(),
     isActive: this.isActive,
@@ -219,14 +220,14 @@ ProfileSchema.statics.updateCustomPricing = async function (code: string, discou
   return profile.getCombinedData();
 };
 
-ProfileSchema.statics.findOrCreateFromThyroCare = async function (data: Record<string, any>) {
+ProfileSchema.statics.findOrCreateFromThyroCare = async function (data: Record<string, unknown>) {
   try {
     const code = String(data.code);
 
     let profile = await this.findOne({ code });
 
     // Clean up and validate the thyrocare data before saving
-    const cleanedThyrocareData = { ...data };
+    const cleanedThyrocareData = { ...data } as RawCatalogProduct;
 
     // Convert string numbers to actual numbers for numeric fields
     const numericFields = ['testCount', 'benMin', 'benMax', 'benMultiple', 'hcrInclude', 'bookedCount', 'margin'];
@@ -242,26 +243,27 @@ ProfileSchema.statics.findOrCreateFromThyroCare = async function (data: Record<s
     });
 
     // Handle rate object - convert string numbers to actual numbers
-    if (cleanedThyrocareData.rate) {
+    const rate = cleanedThyrocareData.rate;
+    if (rate) {
       const rateNumericFields = ['b2B', 'b2C', 'offerRate', 'payAmt', 'payAmt1'];
       rateNumericFields.forEach(field => {
-        if (cleanedThyrocareData.rate[field] !== undefined && cleanedThyrocareData.rate[field] !== null) {
-          const value = cleanedThyrocareData.rate[field];
+        if (rate[field] !== undefined && rate[field] !== null) {
+          const value = rate[field];
           if (typeof value === 'string' && value.trim() !== '') {
-            cleanedThyrocareData.rate[field] = Number(value);
+            rate[field] = Number(value);
           } else if (value === '' || value === null) {
-            cleanedThyrocareData.rate[field] = 0;
+            rate[field] = 0;
           }
         }
       });
 
       cleanedThyrocareData.rate = {
-        b2B: cleanedThyrocareData.rate.b2B || 0,
-        b2C: cleanedThyrocareData.rate.b2C || 0,
-        offerRate: cleanedThyrocareData.rate.offerRate || 0,
-        id: cleanedThyrocareData.rate.id || '',
-        payAmt: cleanedThyrocareData.rate.payAmt || 0,
-        payAmt1: cleanedThyrocareData.rate.payAmt1 || 0
+        b2B: rate.b2B || 0,
+        b2C: rate.b2C || 0,
+        offerRate: rate.offerRate || 0,
+        id: rate.id || '',
+        payAmt: rate.payAmt || 0,
+        payAmt1: rate.payAmt1 || 0
       };
     }
 
@@ -275,7 +277,7 @@ ProfileSchema.statics.findOrCreateFromThyroCare = async function (data: Record<s
         }
       }
       if (Array.isArray(cleanedThyrocareData.barcodes)) {
-        cleanedThyrocareData.barcodes = cleanedThyrocareData.barcodes.map((b: any) => {
+        cleanedThyrocareData.barcodes = cleanedThyrocareData.barcodes.map((b) => {
           if (typeof b === 'string') return b;
           if (b && typeof b === 'object') return String(b.code || b.specimenType || '');
           return String(b);
@@ -288,12 +290,13 @@ ProfileSchema.statics.findOrCreateFromThyroCare = async function (data: Record<s
     // Handle childs array - ensure it's properly formatted and validated
     if (cleanedThyrocareData.childs) {
       // Handle case where childs is a JSON string instead of array
-      if (typeof cleanedThyrocareData.childs === 'string') {
+      const rawChildren = cleanedThyrocareData.childs;
+      if (typeof rawChildren === 'string') {
         try {
-          cleanedThyrocareData.childs = JSON.parse(cleanedThyrocareData.childs);
-        } catch (parseError) {
+          cleanedThyrocareData.childs = JSON.parse(rawChildren);
+        } catch {
           try {
-            let fixedChildsString = cleanedThyrocareData.childs
+            const fixedChildsString = rawChildren
               .replace(/\\n/g, '')
               .replace(/\\'/g, '"')
               .replace(/(\w+):/g, '"$1":')

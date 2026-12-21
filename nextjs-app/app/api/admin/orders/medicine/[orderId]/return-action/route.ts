@@ -35,7 +35,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (!['return_requested'].includes(order.status) && !['received', 'mark_refunded'].includes(action))
     return NextResponse.json({ success: false, error: `Order status is '${order.status}', expected return_requested` }, { status: 400 });
 
-  const ret = (order as any).returnRequest;
+  const ret = order.returnRequest;
   if (!ret) return NextResponse.json({ success: false, error: 'No return request found' }, { status: 400 });
 
   if (action === 'approve') {
@@ -47,13 +47,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     // Schedule reverse pickup with Delhivery (fire async — don't block response)
     const pickupResult = await scheduleReversePickup({
       orderId: order.orderId,
-      awb: (order as any).awb ?? '',
-      shippingAddress: order.shippingAddress as any,
+      awb: order.awb ?? '',
+      shippingAddress: order.shippingAddress,
       grandTotal: order.grandTotal,
     });
 
     if (pickupResult.success && pickupResult.returnAwb) {
-      (order as any).returnAwb = pickupResult.returnAwb;
+      order.returnAwb = pickupResult.returnAwb;
       console.log(`[Return] Reverse pickup scheduled. AWB: ${pickupResult.returnAwb}`);
     } else {
       console.warn(`[Return] Delhivery reverse pickup failed: ${pickupResult.error}. Approve continues — schedule manually.`);
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     order.markModified('returnRequest');
 
     // Initiate refund if paid online and no refund already in progress
-    const payment = order.payment as any;
+    const payment = order.payment;
     if (payment?.status === 'paid' && payment?.cfOrderId && !payment?.refundId) {
       const { refundId, status } = await initiateRefund(
         payment.cfOrderId,
@@ -120,7 +120,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   // COD return: admin manually transferred money → mark as refunded
   if (action === 'mark_refunded') {
-    const payment = order.payment as any;
+    const payment = order.payment;
     if (payment?.method !== 'cod' && payment?.status !== 'cod_pending')
       return NextResponse.json({ success: false, error: 'mark_refunded is only for COD orders' }, { status: 400 });
     if (!['return_requested', 'return_received'].includes(order.status))
@@ -132,13 +132,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
         status:                       'refunded',
         'returnRequest.status':       'refund_sent',
         'returnRequest.refundSentAt': new Date(),
-        'returnRequest.receivedAt':   (order as any).returnRequest?.receivedAt ?? new Date(),
+        'returnRequest.receivedAt':   order.returnRequest?.receivedAt ?? new Date(),
         ...(adminNotes ? { 'returnRequest.adminNotes': adminNotes } : {}),
       }},
       { new: true }
     ).populate('userId', 'firstName lastName mobileNumber email').lean();
 
-    console.log(`[mark_refunded] orderId=${orderId} updated.status=${(updated as any)?.status}`);
+    console.log(`[mark_refunded] orderId=${orderId} updated.status=${updated?.status}`);
 
     getMedicineOrderEmail(order).then(email => sendMedicineRefundInitiatedEmail(order, email)).catch(console.error);
     return NextResponse.json({ success: true, order: updated });

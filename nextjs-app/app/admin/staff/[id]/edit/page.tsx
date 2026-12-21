@@ -13,6 +13,7 @@ export default function EditStaffPage() {
     const { isAdmin } = useAdminAuth();
     const router  = useRouter();
     const toast   = useToast();
+    const toastError = toast.error;
     const { id }  = useParams<{ id: string }>();
 
     const [staff, setStaff]         = useState<StaffProfile | null>(null);
@@ -32,9 +33,9 @@ export default function EditStaffPage() {
                 setForm({ name: data.staff.name, email: data.staff.email, mobile: data.staff.mobile, isActive: data.staff.isActive });
                 setPermissions(data.staff.permissions);
             })
-            .catch(() => toast.error('Failed to load staff'))
+            .catch(() => toastError('Failed to load staff'))
             .finally(() => setLoading(false));
-    }, [id]);
+    }, [id, toastError]);
 
     const togglePermission = (perm: Permission, isEditPerm: boolean, viewPerm?: Permission) => {
         setPermissions(prev => {
@@ -114,7 +115,7 @@ export default function EditStaffPage() {
                                 <label className="block text-xs font-medium text-gray-600 mb-1">{label}</label>
                                 <input
                                     type={type}
-                                    value={(form as any)[field]}
+                                    value={form[field]}
                                     onChange={e => setForm(p => ({ ...p, [field]: e.target.value }))}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 />

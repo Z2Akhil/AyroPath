@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useState, useEffect, useRef } from 'react';
+import NextImage from 'next/image';
+import React, { useState, useEffect } from 'react';
 import {
   Search, X, Plus, Minus, Printer, User, MapPin, Phone,
   Trash2, FileText,
@@ -144,7 +145,7 @@ function PrintableReceipt({
             {/* Header */}
             <div className="border-b-2 border-gray-200 pb-5">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '4px' }}>
-                <img
+                <NextImage unoptimized width={240} height={88} loading="eager"
                   src="/logo-240.webp"
                   alt="Ayropath"
                   style={{ height: '44px', width: 'auto', objectFit: 'contain' }}
@@ -205,7 +206,7 @@ function PrintableReceipt({
                   </tr>
                 </thead>
                 <tbody>
-                  {beneficiaries.map((b, i) => (
+                  {beneficiaries.map((b) => (
                     <tr key={b.id} style={{ borderBottom: '1px solid #f3f4f6' }}>
                       <td style={{ padding: '8px 10px', color: '#111827' }}>{b.name}</td>
                       <td style={{ padding: '8px 10px', textAlign: 'center', color: '#374151' }}>{b.age} yrs</td>

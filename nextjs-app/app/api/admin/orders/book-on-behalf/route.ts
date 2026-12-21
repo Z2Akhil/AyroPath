@@ -19,9 +19,9 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, error: auth.error }, { status: auth.status });
     }
 
-    const isStaff         = (auth as any).role === 'staff';
-    const resolvedAdminId = isStaff ? null : (auth as any).admin._id;
-    const staffId         = isStaff ? (auth as any).staff._id : null;
+    const isStaff         = auth.role === 'staff';
+    const resolvedAdminId = isStaff ? null : auth.admin._id;
+    const staffId         = isStaff ? auth.staff._id : null;
 
     try {
         await connectDB();
@@ -37,9 +37,7 @@ export async function POST(req: NextRequest) {
             appointment,
             selectedSlot,
             reports,
-            totalDiscount,
-            collectionCharge,
-            grandTotal
+            totalDiscount
         } = body;
 
         // Validate required fields
@@ -48,12 +46,12 @@ export async function POST(req: NextRequest) {
         }
 
         // ref_code must be the registered admin mobile (Thyrocare DSA requirement)
-        const activeSession = await AdminSession.findOne({ isActive: true }).populate('adminId').lean();
-        const thyrocareRefMobile = (activeSession as any)?.adminId?.mobile || '';
+        const activeSession = await AdminSession.findOne({ isActive: true }).populate<{ adminId: { mobile?: string } }>('adminId').lean();
+        const thyrocareRefMobile = activeSession?.adminId?.mobile || '';
 
         // Calculate totals
-        const totalOriginalPrice = packagePrices.reduce((sum: number, p: any) => sum + (p.thyrocareRate || p.originalPrice || p.price || 0), 0);
-        const totalSellingPrice = packagePrices.reduce((sum: number, p: any) => sum + (p.sellingPrice || p.price || 0), 0);
+        const totalOriginalPrice = packagePrices.reduce((sum: number, p) => sum + (p.thyrocareRate || p.originalPrice || p.price || 0), 0);
+        const totalSellingPrice = packagePrices.reduce((sum: number, p) => sum + (p.sellingPrice || p.price || 0), 0);
 
         const calculatedDiscount = totalDiscount !== undefined && totalDiscount !== null
             ? totalDiscount
@@ -63,7 +61,7 @@ export async function POST(req: NextRequest) {
         const combinedName = Array.isArray(packageNames) ? packageNames.join(' + ') : packageNames;
 
         // Create order
-        const orderId = (Order as any).generateOrderId();
+        const orderId = Order.generateOrderId();
         const order = new Order({
             orderId,
             userId,
@@ -77,7 +75,7 @@ export async function POST(req: NextRequest) {
                 discountPercentage: totalDiscountPercentage,
                 discountAmount: calculatedDiscount
             },
-            beneficiaries: beneficiaries.map((b: any) => ({
+            beneficiaries: beneficiaries.map((b) => ({
                 name: b.name,
                 age: parseInt(b.age),
                 gender: b.gender
@@ -155,7 +153,7 @@ export async function POST(req: NextRequest) {
             order.thyrocare.response = thyrocareResponse;
 
             if (thyrocareResponse.ben_data && thyrocareResponse.ben_data.length > 0) {
-                thyrocareResponse.ben_data.forEach((benData: any, index: number) => {
+                thyrocareResponse.ben_data.forEach((benData, index: number) => {
                     if (order.beneficiaries[index]) {
                         order.beneficiaries[index].leadId = benData.lead_id;
                     }
@@ -169,7 +167,7 @@ export async function POST(req: NextRequest) {
             if (!isStaff && resolvedAdminId) {
                 await AdminActivity.logActivity({
                     adminId: resolvedAdminId,
-                    sessionId: (auth as any).session?._id,
+                    sessionId: auth.session?._id,
                     action: 'ORDER_BOOK_ON_BEHALF',
                     description: `Admin booked order for user ${userId}`,
                     resource: 'orders',
@@ -185,7 +183,8 @@ export async function POST(req: NextRequest) {
 
             return NextResponse.json({ success: true, message: 'Order created successfully', order });
 
-        } catch (thyrocareError: any) {
+        } catch (cause: unknown) {
+            const thyrocareError = cause as Error;
             console.error('[book-on-behalf] Thyrocare error:', thyrocareError.stack || thyrocareError.message);
             order.thyrocare.error = thyrocareError.message;
             order.status = 'FAILED';
@@ -199,7 +198,8 @@ export async function POST(req: NextRequest) {
             }, { status: 400 });
         }
 
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         console.error('[book-on-behalf] Unhandled error:', error.stack || error.message);
         return NextResponse.json({ success: false, error: error.message || 'Failed to book on behalf' }, { status: 500 });
     }

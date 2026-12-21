@@ -1,10 +1,11 @@
+import type { UserDocument } from '@/lib/models/User';
 import { NextRequest, NextResponse } from 'next/server';
 import jwt from 'jsonwebtoken';
 import User from '@/lib/models/User';
 import dbConnect from '@/lib/db/mongoose';
 
 export interface AuthenticatedRequest extends NextRequest {
-    user?: any;
+    user?: UserDocument;
 }
 
 export async function authenticateUser(req: NextRequest) {
@@ -53,7 +54,7 @@ export async function authenticateUser(req: NextRequest) {
             authenticated: true,
             user
         };
-    } catch (err) {
+    } catch {
         return {
             authenticated: false,
             error: 'Invalid token',
@@ -64,7 +65,7 @@ export async function authenticateUser(req: NextRequest) {
 
 export async function withAuth(
     req: NextRequest,
-    handler: (req: NextRequest, user: any) => Promise<NextResponse>
+    handler: (req: NextRequest, user: UserDocument) => Promise<NextResponse>
 ) {
     const authResult = await authenticateUser(req);
 
@@ -78,5 +79,5 @@ export async function withAuth(
         );
     }
 
-    return await handler(req, authResult.user);
+    return await handler(req, authResult.user!);
 }

@@ -2,6 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
+import type { AdminProfile } from '@/types/admin';
 import React from 'react';
 import { useAdminAuth } from '@/providers/AdminAuthProvider';
 import AccessDenied from '@/components/admin/AccessDenied';
@@ -21,9 +22,9 @@ import {
 const AccountPage = () => {
     const { user, logout, isAdmin } = useAdminAuth();
 
-    const src = isAdmin
-        ? (user as any)?.adminProfile ?? {}
-        : (user as any) ?? {};
+    const src: Partial<AdminProfile> = isAdmin
+        ? user?.adminProfile ?? {}
+        : (user ?? {}) as Partial<AdminProfile>;
 
     const adminProfile = {
         name:           src.name         || 'System Administrator',
@@ -42,18 +43,6 @@ const AccountPage = () => {
             logout();
         }
     };
-
-    const InfoCard = ({ icon: Icon, label, value, colorClass = 'text-gray-900' }: any) => (
-        <div className="bg-white p-5 rounded-2xl border border-gray-100 flex items-start gap-4 shadow-sm hover:shadow-md transition-all group">
-            <div className="h-10 w-10 bg-gray-50 rounded-xl flex items-center justify-center text-gray-400 group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors">
-                <Icon className="h-5 w-5" />
-            </div>
-            <div>
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1.5">{label}</p>
-                <p className={`text-sm font-bold truncate max-w-[200px] ${colorClass}`}>{value}</p>
-            </div>
-        </div>
-    );
 
     if (!isAdmin) return <AccessDenied section="Account" />;
 
@@ -168,5 +157,17 @@ const AccountPage = () => {
         </div>
     );
 };
+
+const InfoCard = ({ icon: Icon, label, value, colorClass = 'text-gray-900' }: { icon: typeof User; label: string; value: React.ReactNode; colorClass?: string }) => (
+    <div className="bg-white p-5 rounded-2xl border border-gray-100 flex items-start gap-4 shadow-sm hover:shadow-md transition-all group">
+        <div className="h-10 w-10 bg-gray-50 rounded-xl flex items-center justify-center text-gray-400 group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors">
+            <Icon className="h-5 w-5" />
+        </div>
+        <div>
+            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1.5">{label}</p>
+            <p className={`text-sm font-bold truncate max-w-[200px] ${colorClass}`}>{value}</p>
+        </div>
+    </div>
+);
 
 export default AccountPage;

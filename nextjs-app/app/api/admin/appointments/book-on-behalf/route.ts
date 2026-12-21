@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     }
 
     const user = await User.findById(userId).select('_id isActive').lean();
-    if (!user || !(user as any).isActive) {
+    if (!user || !user.isActive) {
       return NextResponse.json({ success: false, error: 'Target user not found or inactive' }, { status: 404 });
     }
 
@@ -86,14 +86,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'That slot is already booked. Pick another.' }, { status: 409 });
     }
 
-    const consultationFee = (doctor as any).consultationFee || 0;
+    const consultationFee = doctor.consultationFee || 0;
     const finalAmount = Math.max(0, consultationFee);
 
     const commonData = {
-      doctorId: (doctor as any)._id,
-      doctorSlug: (doctor as any).slug,
-      doctorName: (doctor as any).name,
-      doctorMobile: (doctor as any).mobile || '',
+      doctorId: doctor._id,
+      doctorSlug: doctor.slug,
+      doctorName: doctor.name,
+      doctorMobile: doctor.mobile || '',
       patientName: String(patientName).trim(),
       patientMobile: String(patientMobile).trim(),
       patientEmail: patientEmail ? String(patientEmail).trim() : '',
@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
 
     // ── Free consult (no fee): create the appointment directly, no payment/hold ──
     if (finalAmount === 0) {
-      const appt: any = await ConsultationAppointment.create({
+      const appt = await ConsultationAppointment.create({
         ...commonData,
         platformDiscount: 0,
         // 'pending' = booked, awaiting doctor confirmation — identical to a self-serve free booking.
@@ -118,11 +118,11 @@ export async function POST(req: NextRequest) {
         payment: { status: 'not_required', amount: 0 },
         bookedByAdmin: true,
         userId,
-      } as any);
+      });
       finalizeAppointmentConfirmation(appt).catch(console.error);
       return NextResponse.json({
         success: true,
-        appointment: { _id: appt._id, doctorName: (doctor as any).name, appointmentDate, appointmentTime, finalAmount, status: 'pending' },
+        appointment: { _id: appt._id, doctorName: doctor.name, appointmentDate, appointmentTime, finalAmount, status: 'pending' },
         paymentLink: undefined,
       }, { status: 201 });
     }
@@ -130,16 +130,16 @@ export async function POST(req: NextRequest) {
     // ── Paid consult: create a HOLD (reserves the slot), NOT an appointment. ──
     // The real appointment is created only after payment (webhook).
     const expiresAt = new Date(Date.now() + LINK_EXPIRY_HOURS * 60 * 60 * 1000);
-    const hold: any = await PendingConsultBooking.create({
+    const hold = await PendingConsultBooking.create({
       ...commonData,
       userId,
       expiresAt,
-    } as any);
+    });
 
     const link = await createPaymentLink({
       linkId: hold._id.toString(),
       amount: finalAmount,
-      purpose: `Ayropath consultation with ${(doctor as any).name}`,
+      purpose: `Ayropath consultation with ${doctor.name}`,
       customerName: String(patientName).trim(),
       customerPhone: String(patientMobile).trim(),
       customerEmail: patientEmail ? String(patientEmail).trim() : undefined,
@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      appointment: { holdId: hold._id, doctorName: (doctor as any).name, appointmentDate, appointmentTime, finalAmount, status: 'awaiting_payment' },
+      appointment: { holdId: hold._id, doctorName: doctor.name, appointmentDate, appointmentTime, finalAmount, status: 'awaiting_payment' },
       paymentLink: link.url,
     }, { status: 201 });
   } catch (err) {

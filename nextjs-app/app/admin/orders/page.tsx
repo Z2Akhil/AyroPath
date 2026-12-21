@@ -2,7 +2,9 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import type { RequestError } from '@/types/errors';
+import { useLoad } from '@/hooks/useLoad';
+import React, { useState, useCallback } from 'react';
 import { AlertCircle, CheckCircle, XCircle, RefreshCw } from 'lucide-react';
 import adminOrderApi from '@/lib/api/adminOrderApi';
 import { AdminOrder, OrderStats as IOrderStats } from '@/types/admin';
@@ -24,7 +26,7 @@ export default function OrderPage() {
 
     // Sync status states
     const [syncLoading, setSyncLoading] = useState(false);
-    const [syncResult, setSyncResult] = useState<any>(null);
+    const [syncResult, setSyncResult] = useState<{ total: number; successful: number; failed: number; statusChanged: number } | null>(null);
     const [syncError, setSyncError] = useState('');
 
     // Filter states
@@ -60,7 +62,7 @@ export default function OrderPage() {
             setTotalOrders(response.pagination?.totalOrders || 0);
             setTotalPages(response.pagination?.totalPages || 1);
 
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('Error fetching orders:', err);
             setError('Failed to fetch orders. Please try again.');
             setOrders([]);
@@ -83,10 +85,8 @@ export default function OrderPage() {
         }
     }, []);
 
-    useEffect(() => {
-        fetchOrders();
-        fetchOrderStats();
-    }, [fetchOrders, fetchOrderStats]);
+    useLoad(fetchOrders);
+    useLoad(fetchOrderStats);
 
     const handlePageChange = (newPage: number) => {
         setCurrentPage(newPage);
@@ -137,7 +137,8 @@ export default function OrderPage() {
             await fetchOrderStats();
 
             setTimeout(() => setSyncResult(null), 5000);
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as RequestError;
             console.error('Error syncing all orders:', err);
             setSyncError(err.response?.data?.error || 'Failed to sync orders status');
             setTimeout(() => setSyncError(''), 5000);

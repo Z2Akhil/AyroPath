@@ -295,13 +295,18 @@ export default function BookingPage({
     handleSubmit,
     setValue,
     formState: { errors },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } = useForm<FormValues>({ resolver: zodResolver(schema) as any });
+  } = useForm<import('zod').input<typeof schema>, unknown, FormValues>({ resolver: zodResolver(schema) });
+
+  const [previousSlug, setPreviousSlug] = useState(slug);
+  if (slug !== previousSlug) {
+    setPreviousSlug(slug);
+    setFetchLoading(true);
+    setFetchError('');
+    setBookedSlots([]);
+  }
 
   // Fetch doctor
   useEffect(() => {
-    setFetchLoading(true);
-    setFetchError('');
     fetch(`/api/doctors/${slug}`)
       .then((r) => r.json())
       .then((data) => {
@@ -319,13 +324,12 @@ export default function BookingPage({
       })
       .catch(() => setFetchError('Failed to load doctor details'))
       .finally(() => setFetchLoading(false));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [slug]);
 
   // Fetch booked slots whenever date or doctor changes
   useEffect(() => {
     if (!selectedDate || !slug) return;
-    setBookedSlots([]);
     fetch(`/api/consult/booked-slots?doctorSlug=${encodeURIComponent(slug)}&date=${encodeURIComponent(selectedDate)}`)
       .then(r => r.json())
       .then(data => { if (data.success) setBookedSlots(data.bookedSlots || []); })
@@ -389,7 +393,8 @@ export default function BookingPage({
         });
 
         setUploadedFiles(prev => [...prev, { url: result.url, publicId: result.publicId, name: file.name }]);
-      } catch (err: any) {
+      } catch (cause: unknown) {
+        const err = cause as Error;
         toastError(err.message || 'Upload failed. Please try again.');
       } finally {
         setUploadProgress(prev => {
@@ -461,7 +466,8 @@ export default function BookingPage({
       setSubmitting(true);
       try {
         await submitAppointment(formData, null);
-      } catch (err: any) {
+      } catch (cause: unknown) {
+        const err = cause as Error;
         toastError(err.message || 'Something went wrong. Please try again.');
       } finally {
         setSubmitting(false);
@@ -499,16 +505,17 @@ export default function BookingPage({
         redirectTarget: '_modal',
       });
 
-      if ((result as any).error) {
-        const errMsg = (result as any).error?.message || 'Payment cancelled.';
+      if (result.error) {
+        const errMsg = result.error?.message || 'Payment cancelled.';
         toastError(errMsg);
         return;
       }
 
-      if ((result as any).paymentDetails || (result as any).redirect) {
+      if (result.paymentDetails || result.redirect) {
         await submitAppointment(formData, { cfOrderId });
       }
-    } catch (err: any) {
+    } catch (cause: unknown) {
+      const err = cause as Error;
       if (err.message !== 'cancelled') {
         toastError(err.message || 'Something went wrong. Please try again.');
       }
@@ -608,7 +615,7 @@ export default function BookingPage({
               return (
                 <button
                   key={d.fullDate}
-                  onClick={() => { setSelectedDate(d.fullDate); setSelectedTime(''); }}
+                  onClick={() => { if (selectedDate !== d.fullDate) setBookedSlots([]); setSelectedDate(d.fullDate); setSelectedTime(''); }}
                   className={`shrink-0 flex flex-col items-center px-4 py-3 rounded-2xl min-w-[60px] transition-all duration-200 border ${
                     selected
                       ? 'bg-blue-600 text-white border-blue-600 shadow-md'
@@ -983,7 +990,7 @@ export default function BookingPage({
 
         {/* ── Desktop CTA ──────────────────────────────────────────────── */}
         <button
-          onClick={handleSubmit(onSubmit)}
+          onClick={event => handleSubmit(onSubmit)(event)}
           disabled={submitting || uploading}
           className="hidden lg:flex w-full items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-4 rounded-2xl transition-colors text-base shadow-lg"
         >
@@ -1012,7 +1019,7 @@ export default function BookingPage({
             )}
           </div>
           <button
-            onClick={handleSubmit(onSubmit)}
+            onClick={event => handleSubmit(onSubmit)(event)}
             disabled={submitting || uploading}
             className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold px-6 py-3 rounded-xl transition-colors text-sm shrink-0"
           >

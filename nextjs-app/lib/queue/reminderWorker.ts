@@ -24,7 +24,7 @@ const worker = new Worker<ReminderJobData>(
   async (job) => {
     // ── No-show expiry ────────────────────────────────────────────────────────
     if (job.name === 'no_show_expiry') {
-      const { appointmentId } = job.data as any;
+      const { appointmentId } = job.data;
       console.log(`[ReminderWorker] Checking no-show expiry for ${appointmentId}`);
       await connectDB();
 
@@ -42,9 +42,9 @@ const worker = new Worker<ReminderJobData>(
       console.log(`[ReminderWorker] Marked ${appointmentId} as no_show (was: ${appt.status})`);
 
       // Refund only if NEVER confirmed, paid online, amount > 0, and no refund already in progress (guard against race with user cancel)
-      if (!wasConfirmed && appt.payment?.status === 'paid' && (appt.payment as any).cfOrderId && !(appt.payment as any).refundId && (appt.finalAmount || 0) > 0) {
+      if (!wasConfirmed && appt.payment?.status === 'paid' && appt.payment.cfOrderId && !appt.payment.refundId && (appt.finalAmount || 0) > 0) {
         const { refundId, status } = await initiateRefund(
-          (appt.payment as any).cfOrderId,
+          appt.payment.cfOrderId,
           appt.finalAmount,
           'Appointment expired without confirmation — auto refund'
         );

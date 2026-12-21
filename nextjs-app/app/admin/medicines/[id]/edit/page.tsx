@@ -2,6 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
+import type { RequestError } from '@/types/errors';
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Loader2, AlertCircle } from 'lucide-react';
@@ -27,7 +28,8 @@ export default function EditMedicinePage() {
       try {
         const res = await adminMedicineApi.getById(id);
         setMedicine(res.data);
-      } catch (err: any) {
+      } catch (cause: unknown) {
+        const err = cause as RequestError;
         setError(err.response?.data?.message || 'Failed to load medicine');
       } finally {
         setLoading(false);
@@ -65,10 +67,10 @@ export default function EditMedicinePage() {
   }
 
   // Strip _id and audit fields — pass only form-compatible fields
-  const {
-    _id, images, thumbnail, discountPercentage, createdBy, updatedBy, createdAt, updatedAt,
-    ...formFields
-  } = medicine;
+  const { images, thumbnail, ...formFields } = medicine;
+  for (const key of ['_id', 'discountPercentage', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt']) {
+    delete formFields[key];
+  }
 
   return (
     <MedicineForm

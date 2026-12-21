@@ -11,11 +11,11 @@ export interface OTPDocument extends Document {
     attempts: number;
     isUsed: boolean;
     provider: 'MessageCentral';
-    metadata?: any;
+    metadata?: unknown;
     createdAt: Date;
 }
 
-export interface IOTPModel extends Model<OTPDocument> { }
+export type IOTPModel = Model<OTPDocument>;
 
 const otpSchema = new Schema<OTPDocument, IOTPModel>({
     mobileNumber: {

@@ -1,5 +1,7 @@
 'use client';
 
+import { useDeadlineClock } from '@/hooks/useDeadlineClock';
+import { useHydrated } from '@/hooks/useHydrated';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -167,7 +169,7 @@ function PrescriptionCard({ prescription, doctorName, patientName, appointmentDa
 
         {prescription.notes && (
           <div className="mt-3 p-3 bg-amber-50 border border-amber-100 rounded-lg">
-            <p className="text-[10px] font-bold text-amber-600 uppercase tracking-wide mb-1">Doctor's Advice</p>
+            <p className="text-[10px] font-bold text-amber-600 uppercase tracking-wide mb-1">Doctor&apos;s Advice</p>
             <p className="text-xs text-gray-700 whitespace-pre-wrap">{prescription.notes}</p>
           </div>
         )}
@@ -184,7 +186,7 @@ function PrescriptionCard({ prescription, doctorName, patientName, appointmentDa
 export default function AppointmentsPage() {
   const { user, loading: userLoading } = useUser();
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -215,7 +217,6 @@ export default function AppointmentsPage() {
     }
   };
 
-  useEffect(() => { setMounted(true); }, []);
 
   useEffect(() => {
     if (!mounted) return;
@@ -238,6 +239,11 @@ export default function AppointmentsPage() {
   }, [mounted, user]);
 
   const toggleRx = (id: string) => setExpandedRx(prev => ({ ...prev, [id]: !prev[id] }));
+
+  const now = useDeadlineClock(appointments.flatMap(appt => {
+    const start = new Date(appt.appointmentDateTime).getTime();
+    return [start - 2 * 60 * 60 * 1000, start + 30 * 60 * 1000 + 1];
+  }));
 
   if (!mounted || userLoading) {
     return (
@@ -294,7 +300,7 @@ export default function AppointmentsPage() {
           <div className="space-y-3">
             {appointments.map((appt) => {
               const isVideo         = appt.consultationMode === 'video';
-              const msUntil         = new Date(appt.appointmentDateTime).getTime() - Date.now();
+              const msUntil         = new Date(appt.appointmentDateTime).getTime() - now;
               const slotEnded       = msUntil < -30 * 60 * 1000; // 30 min past slot start = expired
               const isActive        = ['pending', 'confirmed'].includes(appt.status) && !slotEnded;
               const isExpired       = ['pending', 'confirmed'].includes(appt.status) && slotEnded;

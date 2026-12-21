@@ -106,7 +106,8 @@ export async function GET(req: NextRequest) {
             provider: 'fast2sms',
             message: 'Wallet balance fetched successfully',
         });
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         const responseTime = Date.now() - startTime;
         console.error('❌ Wallet balance fetch failed:', error.message);
 

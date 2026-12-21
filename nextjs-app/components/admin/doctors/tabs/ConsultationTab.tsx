@@ -98,27 +98,6 @@ const MODE_CONFIG: Record<
 
 // ─── Small toggle ─────────────────────────────────────────────────────────────
 
-function Toggle({
-  checked,
-  onChange,
-  color = 'bg-teal-500',
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  color?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${checked ? color : 'bg-gray-200'}`}
-    >
-      <span
-        className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${checked ? 'translate-x-5' : ''}`}
-      />
-    </button>
-  );
-}
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
@@ -301,7 +280,6 @@ export default function ConsultationTab() {
 
           {PHASES.map((phase) => {
             const allSelected  = phase.slots.every((s) => selectedSlots.includes(s));
-            const someSelected = phase.slots.some((s) => selectedSlots.includes(s));
             const phaseCount   = phase.slots.filter((s) => selectedSlots.includes(s)).length;
 
             return (
@@ -360,7 +338,7 @@ export default function ConsultationTab() {
 
           {selectedCount === 0 && (
             <p className="text-xs text-gray-400 text-center py-2">
-              No slots selected — click individual slots or "Select all" per phase
+              No slots selected — click individual slots or &quot;Select all&quot; per phase
             </p>
           )}
         </div>

@@ -47,34 +47,34 @@ export async function POST(req: NextRequest) {
 
     // Validate items against DB
     const enrichedItems = await Promise.all(
-      items.map(async (item: any) => {
+      items.map(async (item) => {
         const med = await Medicine.findOne({ slug: item.slug, isPublished: true }).lean();
         if (!med) throw new Error(`Medicine not found: ${item.slug}`);
-        if (!(med as any).inStock) throw new Error(`${(med as any).name} is out of stock`);
+        if (!med.inStock) throw new Error(`${med.name} is out of stock`);
 
         return {
-          medicineId: (med as any)._id,
-          slug: (med as any).slug,
-          name: (med as any).name,
-          type: (med as any).type,
-          mrp: (med as any).mrp,
-          offerPrice: (med as any).offerPrice,
-          discountPercentage: (med as any).discountPercentage ?? 0,
+          medicineId: med._id,
+          slug: med.slug,
+          name: med.name,
+          type: med.type,
+          mrp: med.mrp,
+          offerPrice: med.offerPrice,
+          discountPercentage: med.discountPercentage ?? 0,
           quantity: item.quantity,
-          thumbnail: (med as any).thumbnail ?? null,
-          prescriptionRequired: (med as any).prescriptionRequired ?? false,
-          packSize: (med as any).packSize ?? '',
+          thumbnail: med.thumbnail ?? null,
+          prescriptionRequired: med.prescriptionRequired ?? false,
+          packSize: med.packSize ?? '',
         };
       })
     );
 
-    const subtotal = enrichedItems.reduce((s: number, i: any) => s + i.mrp * i.quantity, 0);
-    const totalAmount = enrichedItems.reduce((s: number, i: any) => s + i.offerPrice * i.quantity, 0);
+    const subtotal = enrichedItems.reduce((s: number, i) => s + i.mrp * i.quantity, 0);
+    const totalAmount = enrichedItems.reduce((s: number, i) => s + i.offerPrice * i.quantity, 0);
     const totalDiscount = subtotal - totalAmount;
-    const siteSettings = await SiteSettings.findOne().lean() as any;
+    const siteSettings = await SiteSettings.findOne().lean();
     const courierCharge: number = siteSettings?.medicineCourierCharge ?? 49;
     const deliveryCharge = totalAmount >= FREE_DELIVERY_THRESHOLD ? 0 : courierCharge;
-    const requiresPrescription = enrichedItems.some((i: any) => i.prescriptionRequired);
+    const requiresPrescription = enrichedItems.some((i) => i.prescriptionRequired);
 
     // Estimated delivery: 3-5 business days
     const estimatedDelivery = new Date();
@@ -82,20 +82,20 @@ export async function POST(req: NextRequest) {
 
     const savedPrescriptions = Array.isArray(uploadedPrescriptions)
       ? uploadedPrescriptions
-          .filter((p: any) => p?.url && p?.publicId)
-          .map((p: any) => ({ url: p.url, publicId: p.publicId, uploadedAt: new Date() }))
+          .filter((p) => p?.url && p?.publicId)
+          .map((p) => ({ url: p.url, publicId: p.publicId, uploadedAt: new Date() }))
       : [];
 
     const computedGrandTotal = totalAmount + deliveryCharge;
 
     const order = await MedicineOrder.create({
       orderId: generateOrderId(),
-      userId: (user as any)._id,
+      userId: user._id,
       items: enrichedItems,
       shippingAddress,
       status: isCod ? 'confirmed' : 'pending_payment',
       requiresPrescription,
-      prescriptions: savedPrescriptions as any,
+      prescriptions: savedPrescriptions,
       subtotal,
       totalDiscount,
       totalAmount,
@@ -107,12 +107,12 @@ export async function POST(req: NextRequest) {
         method: isCod ? 'cod' : 'online',
         status: isCod ? 'cod_pending' : 'pending',
       },
-      estimatedDelivery: estimatedDelivery as any,
+      estimatedDelivery: estimatedDelivery,
       // COD orders are confirmed immediately — no TTL expiry
-      expiresAt: isCod ? null : (new Date(Date.now() + 30 * 60 * 1000) as any),
+      expiresAt: isCod ? null : (new Date(Date.now() + 30 * 60 * 1000)),
     });
 
-    const saved = order as any;
+    const saved = order;
 
     if (isCod) {
       getMedicineOrderEmail(saved).then(email => sendMedicineConfirmedEmail(saved, email)).catch(console.error);
@@ -142,7 +142,7 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(20, parseInt(searchParams.get('limit') ?? '10'));
 
     const filter = {
-      userId: (user as any)._id,
+      userId: user._id,
       status: { $nin: ['pending_payment', 'payment_failed'] as const },
     };
 

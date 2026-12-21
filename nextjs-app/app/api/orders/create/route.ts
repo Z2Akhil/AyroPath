@@ -1,3 +1,4 @@
+import type { OrderDocument } from '@/lib/models/Order';
 import { NextRequest, NextResponse } from 'next/server';
 import jwt from 'jsonwebtoken';
 import axios from 'axios';
@@ -24,12 +25,12 @@ const getUserFromToken = async (token: string | null) => {
 
 // Create order in Thyrocare system via ThyrocareService
 // (includes circuit breaker, rate-limit queue, and auto-token-refresh)
-const createThyrocareOrder = async (order: any) => {
+const createThyrocareOrder = async (order: OrderDocument) => {
     return await ThyrocareService.makeRequest(async (apiKey) => {
         // ref_code must be the registered DSA mobile — fetch from active session
         const AdminSessionModel = (await import('@/lib/models/AdminSession')).default;
-        const activeSession = await AdminSessionModel.findOne({ isActive: true }).populate('adminId').lean();
-        const refCode = (activeSession as any)?.adminId?.mobile || '';
+        const activeSession = await AdminSessionModel.findOne({ isActive: true }).populate<{ adminId: { mobile?: string } }>('adminId').lean();
+        const refCode = activeSession?.adminId?.mobile || '';
 
         const payload = {
             api_key: apiKey,
@@ -46,7 +47,7 @@ const createThyrocareOrder = async (order: any) => {
             ref_code: refCode,
             reports: order.reportsHardcopy,
             service_type: 'HOME',
-            ben_data: order.beneficiaries.map((beneficiary: any) => ({
+            ben_data: order.beneficiaries.map((beneficiary) => ({
                 name: beneficiary.name,
                 age:  beneficiary.age,
                 gender: beneficiary.gender === 'Male' ? 'M' : beneficiary.gender === 'Female' ? 'F' : 'O'
@@ -77,7 +78,7 @@ const createThyrocareOrder = async (order: any) => {
             const msg = response.data.response || 'Thyrocare order creation failed';
             throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
         }
-    }).catch((error: any) => {
+    }).catch((error) => {
         const thyrocareMsg = error.response?.data?.response?.message || error.response?.data?.response || error.message;
         throw new Error(typeof thyrocareMsg === 'string' ? thyrocareMsg : JSON.stringify(thyrocareMsg));
     });
@@ -128,7 +129,8 @@ export async function POST(req: NextRequest) {
         if (addressTruncationAllowed === false && contactInfo?.address) {
             try {
                 buildAddressString(contactInfo.address, { addressTruncationAllowed: false });
-            } catch (addrErr: any) {
+            } catch (cause: unknown) {
+                const addrErr = cause as Error;
                 return NextResponse.json(
                     { success: false, message: addrErr.message },
                     { status: 400 }
@@ -151,7 +153,7 @@ export async function POST(req: NextRequest) {
                 discountPercentage: discountPercentage,
                 discountAmount: discountAmount
             },
-            beneficiaries: beneficiaries.map((b: any) => ({
+            beneficiaries: beneficiaries.map((b) => ({
                 name: b.name,
                 age: parseInt(b.age),
                 gender: b.gender
@@ -198,7 +200,7 @@ export async function POST(req: NextRequest) {
 
             // Update beneficiary lead IDs if available
             if (thyrocareResponse.ben_data && thyrocareResponse.ben_data.length > 0) {
-                thyrocareResponse.ben_data.forEach((benData: any, index: number) => {
+                thyrocareResponse.ben_data.forEach((benData, index: number) => {
                     if (order.beneficiaries[index]) {
                         order.beneficiaries[index].leadId = benData.lead_id;
                     }
@@ -218,7 +220,8 @@ export async function POST(req: NextRequest) {
                 }
             }, { status: 201 });
 
-        } catch (thyrocareError: any) {
+        } catch (cause: unknown) {
+            const thyrocareError = cause as Error;
             // Thyrocare order creation failed, but we still have our order record
             order.thyrocare.error = thyrocareError.message;
             order.status = 'FAILED';
@@ -234,7 +237,8 @@ export async function POST(req: NextRequest) {
             }, { status: 500 });
         }
 
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         console.error('Error creating order:', error);
         const message = error instanceof Error ? error.message : 'Failed to create order';
         return NextResponse.json({ success: false, message, error: message }, { status: 500 });

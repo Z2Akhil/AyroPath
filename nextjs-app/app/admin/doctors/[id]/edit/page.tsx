@@ -2,6 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
+import type { RequestError } from '@/types/errors';
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Loader2, AlertCircle, UserCog, ClipboardList } from 'lucide-react';
@@ -30,7 +31,8 @@ export default function EditDoctorPage() {
       try {
         const res = await adminDoctorApi.getById(id);
         setDoctor(res.data);
-      } catch (err: any) {
+      } catch (cause: unknown) {
+        const err = cause as RequestError;
         setError(err.response?.data?.message || 'Failed to load doctor');
       } finally {
         setLoading(false);
@@ -67,7 +69,10 @@ export default function EditDoctorPage() {
     );
   }
 
-  const { _id, profilePhoto, createdBy, updatedBy, createdAt, updatedAt, isDeleted, ...rawFields } = doctor;
+  const { profilePhoto, ...rawFields } = doctor;
+  for (const key of ['_id', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'isDeleted']) {
+    delete rawFields[key];
+  }
 
   const VALID_MODES: ConsultationMode[] = ['video', 'audio'];
   const formFields: Partial<DoctorFormValues> = {
@@ -97,8 +102,8 @@ export default function EditDoctorPage() {
     seoKeywords: rawFields.seoKeywords ?? '',
   };
 
-  const hasLogin = (doctor as any).hasLogin ?? false;
-  const loginUsername = (doctor as any).loginUsername ?? '';
+  const hasLogin = doctor.hasLogin ?? false;
+  const loginUsername = doctor.loginUsername ?? '';
 
   const tabs: { id: Tab; label: string; Icon: React.ElementType }[] = [
     { id: 'profile', label: 'Profile',       Icon: ClipboardList },

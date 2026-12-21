@@ -31,7 +31,7 @@ interface NormalizedScan {
 // Normalises a single scan from Delhivery into a flat shape.
 // Handles the DEFAULT nested payload  { Shipment: { Status: { Status, StatusType, StatusLocation, Instructions, StatusDateTime }, AWB } }
 // AND legacy/custom flat payloads     { waybill, status, instructions, city, timestamp }.
-function normalizeScan(pkg: any): NormalizedScan | null {
+function normalizeScan(pkg: Shipment): NormalizedScan | null {
   if (!pkg || typeof pkg !== 'object') return null;
 
   // Default payload wraps everything under "Shipment".
@@ -78,7 +78,7 @@ function normalizeScan(pkg: any): NormalizedScan | null {
 // Applies all scans to their orders. Runs AFTER the 200 response is sent
 // (via Next.js `after()`), so Delhivery never waits on DB work — keeps P99 low
 // and avoids the 500 ms timeout that would make them drop scans.
-async function processScans(rawPackages: any[]): Promise<void> {
+async function processScans(rawPackages: Shipment[]): Promise<void> {
   try {
     await connectDB();
 
@@ -89,15 +89,13 @@ async function processScans(rawPackages: any[]): Promise<void> {
       const { awb, status, statusType, activity, location, timestamp } = scan;
 
       // Check for duplicate scan (same status within 60 s) without loading the full doc.
-      // `as any` — CourierEvent.timestamp is string in the TS interface (JSON serialisation)
-      // but the Mongoose schema stores Date; the query is correct at runtime.
       const existing = await MedicineOrder.findOne(
         { awb, 'courierStatusHistory.status': status,
-          'courierStatusHistory.timestamp': { $gte: new Date(timestamp.getTime() - 60000), $lte: new Date(timestamp.getTime() + 60000) } } as any,
+          'courierStatusHistory.timestamp': { $gte: new Date(timestamp.getTime() - 60000), $lte: new Date(timestamp.getTime() + 60000) } },
         { _id: 1 }
       );
 
-      const $set: Record<string, any> = {
+      const $set: Record<string, unknown> = {
         courierStatus: status,
         courierStatusUpdatedAt: new Date(),
       };
@@ -108,7 +106,7 @@ async function processScans(rawPackages: any[]): Promise<void> {
         if (mappedStatus === 'delivered') $set.deliveredAt = timestamp;
       }
 
-      const update: Record<string, any> = { $set };
+      const update: Record<string, unknown> = { $set };
 
       // Only push to history if this exact scan isn't already recorded.
       if (!existing) {
@@ -147,7 +145,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
 
     // May arrive as a single object (default { Shipment: {...} }) or wrapped in a packages/shipments array.
-    const rawPackages: any[] = body?.packages ?? body?.shipments ?? (Array.isArray(body) ? body : [body]);
+    const rawPackages: Shipment[] = body?.packages ?? body?.shipments ?? (Array.isArray(body) ? body : [body]);
 
     // Fire-and-forget via a plain Promise (NOT after()) — after() can be skipped on
     // self-hosted Node.js (Hostinger VM + pm2), which would silently drop scan processing.
@@ -160,4 +158,15 @@ export async function POST(req: NextRequest) {
     // Body parse failed — still return 200 so Delhivery doesn't retry a malformed push.
     return NextResponse.json({ received: true });
   }
+}
+
+interface Shipment {
+  [field: string]: unknown;
+  Shipment?: Shipment;
+  shipment?: Shipment;
+  Status?: string | Record<string, string>;
+  StatusDateTime?: string;
+  timestamp?: string;
+  status_time?: string;
+  PickUpDate?: string;
 }

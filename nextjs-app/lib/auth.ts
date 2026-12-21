@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import jwt from 'jsonwebtoken';
 import AdminSession, { AdminSessionDocument } from './models/AdminSession';
-import Admin, { AdminDocument } from './models/Admin';
+import { AdminDocument } from './models/Admin';
 import Staff, { StaffDocument } from './models/Staff';
 import Doctor, { DoctorDocument } from './models/Doctor';
 import connectToDatabase from './db/mongoose';
@@ -34,12 +34,12 @@ export async function adminAuth(req: NextRequest): Promise<AdminAuthResult> {
     };
 }
 
-export async function withAdminAuth(req: NextRequest, handler: (req: NextRequest, session: any) => Promise<NextResponse>) {
+export async function withAdminAuth(req: NextRequest, handler: (req: NextRequest, session: AdminSessionDocument) => Promise<NextResponse>) {
     const { session, error, status } = await adminAuth(req);
     if (error) {
         return NextResponse.json({ success: false, error }, { status });
     }
-    return await handler(req, session);
+    return await handler(req, session!);
 }
 
 // ─── Staff Auth (JWT) ─────────────────────────────────────────────────────────
@@ -113,13 +113,13 @@ export async function doctorAuth(req: NextRequest): Promise<DoctorAuthResult> {
 export type AdminOrStaffAuthResult =
     | { authenticated: false; error: string; status: number }
     | { authenticated: true; role: 'admin'; session: AdminSessionDocument; admin: AdminDocument }
-    | { authenticated: true; role: 'staff'; staff: StaffDocument; permissions: Permission[] };
+    | { authenticated: true; role: 'staff'; staff: StaffDocument; permissions: Permission[]; admin?: never; session?: never };
 
 export function getAdminContext(auth: (AdminOrStaffAuthResult | AdminAuthResult) & { authenticated: true }) {
-    const isAdmin = !('role' in auth) || (auth as any).role === 'admin';
+    const isAdmin = !('role' in auth) || auth.role === 'admin';
     return {
-        adminId:   isAdmin ? (auth as any).admin._id   : undefined,
-        sessionId: isAdmin ? (auth as any).session._id : undefined,
+        adminId:   isAdmin ? auth.admin!._id   : undefined,
+        sessionId: isAdmin ? auth.session!._id : undefined,
     };
 }
 

@@ -116,7 +116,7 @@ export default function MedicineDetailPage() {
   const savings = parseFloat((medicine.mrp - medicine.offerPrice).toFixed(2));
 
   // ── Cart controls (shared between sticky bar and desktop panel) ────────────
-  const CartControls = ({ compact = false }: { compact?: boolean }) => (
+  const renderCartControls = (compact = false) => (
     qty > 0 ? (
       <div className={`flex items-center ${compact ? 'gap-2' : 'gap-3 w-full'}`}>
         <button
@@ -249,7 +249,7 @@ export default function MedicineDetailPage() {
                         onClick={() => setActiveImg(idx)}
                         className={`w-14 h-14 rounded-lg border-2 overflow-hidden transition-colors ${idx === activeImg ? 'border-teal-500' : 'border-gray-200 hover:border-gray-300'}`}
                       >
-                        <img src={img.url} alt="" className="w-full h-full object-contain p-1" />
+                        <Image unoptimized width={128} height={128} loading="eager" src={img.url} alt="" className="w-full h-full object-contain p-1" />
                       </button>
                     ))}
                   </div>
@@ -304,7 +304,7 @@ export default function MedicineDetailPage() {
 
                 {/* Desktop-only cart controls */}
                 <div className="hidden lg:block mb-5">
-                  <CartControls />
+                  {renderCartControls()}
                   {qty > 0 && (
                     <Link
                       href="/cart"
@@ -468,7 +468,7 @@ export default function MedicineDetailPage() {
             <p className="text-[11px] text-gray-400 line-through leading-tight">MRP ₹{medicine.mrp}</p>
           )}
         </div>
-        <CartControls compact />
+        {renderCartControls(true)}
         {qty > 0 && (
           <Link
             href="/cart"

@@ -1,4 +1,4 @@
-import { slugify } from '@/lib/slugify';
+
 
 interface ProductJsonLdProps {
     product: {
@@ -29,9 +29,9 @@ export default function ProductJsonLd({ product, displayPrice, canonicalUrl }: P
     const description = `${product.name} is a Thyrocare ${product.type === 'OFFER' ? 'offer' : 'health package'} with ${testCount} parameters${testNames ? ` including ${testNames}` : ''}. ${product.fasting === 'CF' ? 'Fasting of 8–10 hours required.' : 'No fasting required.'}`;
 
     // Expiry 30 days out for price freshness signal
-    const priceValidUntil = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-        .toISOString()
-        .split('T')[0];
+    const expiry = new Date();
+    expiry.setUTCDate(expiry.getUTCDate() + 30);
+    const priceValidUntil = expiry.toISOString().split('T')[0];
 
     // FAQ answers generated from product data
     const faqItems = [

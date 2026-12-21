@@ -1,3 +1,5 @@
+import type { RequestError } from '@/types/errors';
+import type { ConsultationAppointmentDocument } from '@/lib/models/ConsultationAppointment';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import connectDB from '@/lib/db/mongoose';
@@ -53,7 +55,7 @@ export async function POST(req: NextRequest) {
         const medOrder = await MedicineOrder.findOne({ 'payment.refundId': refundId }).select('_id').lean();
         if (medOrder) {
           await MedicineOrder.collection.updateOne(
-            { _id: (medOrder as any)._id },
+            { _id: medOrder._id },
             { $set: {
               'payment.refundStatus': mapped,
               ...(mapped === 'processed' ? { 'payment.refundCompletedAt': new Date() } : {}),
@@ -64,7 +66,7 @@ export async function POST(req: NextRequest) {
           const appt = await ConsultationAppointment.findOne({ 'payment.refundId': refundId }).select('_id').lean();
           if (appt) {
             await ConsultationAppointment.collection.updateOne(
-              { _id: (appt as any)._id },
+              { _id: appt._id },
               { $set: { 'payment.refundStatus': mapped } }
             );
           }
@@ -86,28 +88,28 @@ export async function POST(req: NextRequest) {
       // Medicine order? (link_id == orderId)
       const order = await MedicineOrder.findOne({ orderId: linkId }).lean();
       if (order) {
-        const payStatus = (order as any).payment?.status;
+        const payStatus = order.payment?.status;
         if (linkStatus === 'PAID' && payStatus !== 'paid') {
-          await MedicineOrder.findByIdAndUpdate((order as any)._id, {
+          await MedicineOrder.findByIdAndUpdate(order._id, {
             'payment.status':   'paid',
             'payment.cfOrderId': cfOrderId ? String(cfOrderId) : '',
             'payment.paidAt':   new Date(),
-            status: (order as any).requiresPrescription ? 'prescription_required' : 'confirmed',
+            status: order.requiresPrescription ? 'prescription_required' : 'confirmed',
             expiresAt: null, // paid — cancel the 48h TTL
           });
           await Promise.all(
-            ((order as any).items ?? []).map(async (item: any) => {
+            (order.items ?? []).map(async (item) => {
               const updated = await Medicine.findByIdAndUpdate(
                 item.medicineId, { $inc: { stockQuantity: -item.quantity } }, { returnDocument: 'after' },
               ).select('stockQuantity').lean();
-              if (updated && (updated as any).stockQuantity <= 0) {
+              if (updated && updated.stockQuantity <= 0) {
                 await Medicine.findByIdAndUpdate(item.medicineId, { stockQuantity: 0, inStock: false });
               }
             }),
           );
           getMedicineOrderEmail(order).then(email => sendMedicineConfirmedEmail(order, email)).catch(console.error);
         } else if ((linkStatus === 'EXPIRED' || linkStatus === 'CANCELLED') && payStatus !== 'paid') {
-          await MedicineOrder.findByIdAndUpdate((order as any)._id, { status: 'payment_failed' });
+          await MedicineOrder.findByIdAndUpdate(order._id, { status: 'payment_failed' });
         }
         return NextResponse.json({ received: true });
       }
@@ -115,12 +117,12 @@ export async function POST(req: NextRequest) {
       // On-behalf consultation hold? (link_id == PendingConsultBooking _id)
       // The real appointment is created ONLY after payment.
       if (linkStatus === 'PAID') {
-        const hold: any = await PendingConsultBooking.findOne({ 'paymentLink.linkId': linkId }).lean();
+        const hold = await PendingConsultBooking.findOne({ 'paymentLink.linkId': linkId }).lean();
         if (hold) {
           // ── Create-THEN-delete, deduped on the sparse-unique sourceHoldId. ──
           // Guarantees: exactly one appointment per hold (concurrent webhooks safe),
           // and payment is never left without an appointment (create runs before delete).
-          let appt: any = null;
+          let appt: ConsultationAppointmentDocument | null = null;
           try {
             appt = await ConsultationAppointment.create({
               doctorId: hold.doctorId,
@@ -152,7 +154,8 @@ export async function POST(req: NextRequest) {
               userId: hold.userId,
               sourceHoldId: String(hold._id),   // unique dedup key
             });
-          } catch (e: any) {
+          } catch (cause: unknown) {
+            const e = cause as RequestError;
             if (e?.code === 11000) {
               // A concurrent webhook already created this appointment — safe to ignore.
               await PendingConsultBooking.deleteOne({ _id: hold._id }).catch(() => {});
@@ -179,16 +182,16 @@ export async function POST(req: NextRequest) {
       // Legacy: appointment created as pending (pre-refactor) — confirm/cancel in place
       const appt = await ConsultationAppointment.findOne({ 'paymentLink.linkId': linkId }).lean();
       if (appt) {
-        const apPay = (appt as any).payment?.status;
+        const apPay = appt.payment?.status;
         if (linkStatus === 'PAID' && apPay !== 'paid') {
           const confirmed = await ConsultationAppointment.findByIdAndUpdate(
-            (appt as any)._id,
+            appt._id,
             { 'payment.status': 'paid', 'payment.cfOrderId': cfOrderId ? String(cfOrderId) : '', 'payment.paidAt': new Date(), status: 'pending' },
             { new: true },
           );
           if (confirmed) finalizeAppointmentConfirmation(confirmed).catch(console.error);
         } else if ((linkStatus === 'EXPIRED' || linkStatus === 'CANCELLED') && apPay !== 'paid') {
-          await ConsultationAppointment.findByIdAndUpdate((appt as any)._id, {
+          await ConsultationAppointment.findByIdAndUpdate(appt._id, {
             status: 'cancelled', cancelledAt: new Date(), cancellationReason: 'Payment link expired (unpaid)',
           });
         }
@@ -215,28 +218,28 @@ export async function POST(req: NextRequest) {
       .lean();
 
     // Idempotent — skip if already processed
-    if (!existing || (existing as any).payment?.status === 'paid') {
+    if (!existing || existing.payment?.status === 'paid') {
       return NextResponse.json({ received: true });
     }
 
-    await MedicineOrder.findByIdAndUpdate((existing as any)._id, {
+    await MedicineOrder.findByIdAndUpdate(existing._id, {
       'payment.cfPaymentId': cfPaymentId ? String(cfPaymentId) : '',
       'payment.status':      'paid',
       'payment.paidAt':      new Date(),
-      status: (existing as any).requiresPrescription ? 'prescription_required' : 'confirmed',
+      status: existing.requiresPrescription ? 'prescription_required' : 'confirmed',
       expiresAt: null, // cancel TTL — payment confirmed via webhook
     });
 
     // Decrement stock — same logic as the verify route
     await Promise.all(
-      ((existing as any).items ?? []).map(async (item: any) => {
+      (existing.items ?? []).map(async (item) => {
         const updated = await Medicine.findByIdAndUpdate(
           item.medicineId,
           { $inc: { stockQuantity: -item.quantity } },
           { returnDocument: 'after' },
         ).select('stockQuantity').lean();
 
-        if (updated && (updated as any).stockQuantity <= 0) {
+        if (updated && updated.stockQuantity <= 0) {
           await Medicine.findByIdAndUpdate(item.medicineId, {
             stockQuantity: 0,
             inStock: false,

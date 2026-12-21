@@ -32,8 +32,10 @@ async function connectToDatabase(): Promise<typeof mongoose> {
       bufferCommands: false,
     };
 
-    cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongoose) => {
-      return mongoose;
+    cached.promise = mongoose.connect(MONGODB_URI, opts).catch((error) => {
+      // A failed first connection must not poison subsequent requests.
+      cached.promise = null;
+      throw error;
     });
   }
 

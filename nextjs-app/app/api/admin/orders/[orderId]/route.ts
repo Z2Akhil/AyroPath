@@ -50,7 +50,7 @@ export async function GET(
 
         return NextResponse.json({ success: true, order });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Order details fetch error:', error);
         return NextResponse.json({ success: false, error: 'Failed to fetch order details' }, { status: 500 });
     }
@@ -79,7 +79,7 @@ export async function PUT(
         }
 
         if (updates.thyrocareStatus) {
-            await (order as any).updateThyrocareStatus(updates.thyrocareStatus, updates.notes || 'Updated by admin');
+            await order.updateThyrocareStatus(updates.thyrocareStatus, updates.notes || 'Updated by admin');
         }
 
         if (updates.status) {
@@ -121,7 +121,8 @@ export async function PUT(
             order
         });
 
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         console.error('Order update error:', error);
         return NextResponse.json({ success: false, error: error.message || 'Failed to update order' }, { status: 500 });
     }

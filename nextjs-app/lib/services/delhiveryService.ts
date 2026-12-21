@@ -176,7 +176,8 @@ export async function createShipment(order: ShipmentOrder): Promise<CreateShipme
       awb,
       trackingUrl: `https://www.delhivery.com/track/package/${awb}`,
     };
-  } catch (err: any) {
+  } catch (cause: unknown) {
+    const err = cause as Error;
     console.error('[Delhivery] createShipment error:', err);
     return { success: false, awb: '', trackingUrl: '', error: err.message };
   }
@@ -227,7 +228,8 @@ export async function schedulePickup(opts?: {
     }
 
     return { success: true, pickupId: String(json?.pickup_id ?? json?.id ?? '') };
-  } catch (err: any) {
+  } catch (cause: unknown) {
+    const err = cause as Error;
     console.error('[Delhivery] schedulePickup error:', err);
     return { success: false, error: err.message };
   }
@@ -294,7 +296,8 @@ export async function cancelShipment(awb: string): Promise<CancelResult> {
     }
 
     return { success: true };
-  } catch (err: any) {
+  } catch (cause: unknown) {
+    const err = cause as Error;
     console.error('[Delhivery] cancelShipment error:', err);
     return { success: false, error: err.message };
   }
@@ -397,7 +400,8 @@ export async function scheduleReversePickup(order: {
     }
 
     return { success: true, returnAwb };
-  } catch (err: any) {
+  } catch (cause: unknown) {
+    const err = cause as Error;
     console.error('[Delhivery] Reverse pickup error:', err);
     return { success: false, returnAwb: '', error: err.message };
   }
@@ -442,7 +446,7 @@ export async function trackShipment(awb: string): Promise<DelhiveryTrackResult |
     if (!shipmentData) return null;
 
     const scans: DelhiveryEvent[] = (shipmentData.Scans ?? [])
-      .map((s: any) => {
+      .map((s) => {
         const d = s.ScanDetail ?? s;
         return {
           status:    d.Scan        ?? d.Status     ?? '',

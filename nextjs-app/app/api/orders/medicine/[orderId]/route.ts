@@ -31,7 +31,7 @@ export async function GET(
 
     const order = await MedicineOrder.findOne({
       orderId,
-      userId: (user as any)._id,
+      userId: user._id,
     }).lean();
 
     if (!order) {
@@ -64,7 +64,7 @@ export async function DELETE(
 
     const deleted = await MedicineOrder.findOneAndDelete({
       orderId,
-      userId: (user as any)._id,
+      userId: user._id,
       status: { $in: ['pending_payment', 'payment_failed'] },
     });
 

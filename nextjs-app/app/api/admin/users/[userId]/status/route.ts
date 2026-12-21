@@ -40,10 +40,10 @@ export async function PATCH(
 
         if (auth.role === 'admin') {
             await AdminActivity.logActivity({
-                adminId: (auth as any).admin._id,
-                sessionId: (auth as any).session._id,
+                adminId: auth.admin._id,
+                sessionId: auth.session._id,
                 action: 'USERS_UPDATE',
-                description: `Admin ${(auth as any).admin.name} changed status of user ${oldUser.email || userId} to ${isActive ? 'Active' : 'Inactive'}`,
+                description: `Admin ${auth.admin.name} changed status of user ${oldUser.email || userId} to ${isActive ? 'Active' : 'Inactive'}`,
                 resource: 'users',
                 resourceId: userId,
                 endpoint: `/api/admin/users/${userId}/status`,
@@ -61,7 +61,7 @@ export async function PATCH(
             responseTime
         });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Toggle user status error:', error);
         return NextResponse.json({ success: false, error: 'Failed to update user status' }, { status: 500 });
     }

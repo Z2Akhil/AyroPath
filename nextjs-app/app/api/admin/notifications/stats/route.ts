@@ -84,7 +84,7 @@ export async function GET(req: NextRequest) {
             }
         });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Fetch Notification Stats Error:', error);
         return NextResponse.json({ success: false, error: 'Failed to fetch notification stats' }, { status: 500 });
     }

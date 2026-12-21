@@ -1,11 +1,11 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, useMemo, useRef, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useEffectEvent, useMemo, useRef, ReactNode } from "react";
 import { useUser } from "./UserProvider";
 import { useAuthModal } from "./AuthModalProvider";
 import CartApi from "@/lib/api/cartApi";
 import { axiosInstance } from "@/lib/api/axiosInstance";
-import { Cart, CartContextType, MedicineCartItem } from "@/types";
+import { Cart, CartContextType, MedicineCartItem, type Product } from "@/types";
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
@@ -38,6 +38,11 @@ const loadMedicineCartFromStorage = (): MedicineCartItem[] => {
     } catch { return []; }
 };
 
+const saveCartToLocalStorage = (cartData: Cart) => {
+    if (typeof window === 'undefined') return;
+    try { localStorage.setItem("cart", JSON.stringify(cartData)); } catch { /* silent */ }
+};
+
 export const CartProvider = ({ children }: { children: ReactNode }) => {
     const { user } = useUser();
     const { openAuth } = useAuthModal();
@@ -45,14 +50,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     const [loading, setLoading] = useState(false);
     const [medicineCart, setMedicineCart] = useState<MedicineCartItem[]>(loadMedicineCartFromStorage);
     const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-    useEffect(() => {
-        loadCart();
-        if (!user) {
-            setMedicineCart([]);
-            if (typeof window !== 'undefined') localStorage.removeItem(MEDICINE_CART_KEY);
-        }
-    }, [user]);
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
@@ -78,7 +75,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         [medicineCart]
     );
 
-    const processCartResponse = (response: any) => {
+    const processCartResponse = (response: Partial<Cart> & { success: boolean; cart?: Cart }) => {
         if (response.success && response.cart) {
             const enhanced: Cart = {
                 ...response.cart,
@@ -116,10 +113,23 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
-    const saveCartToLocalStorage = (cartData: Cart) => {
-        if (typeof window === 'undefined') return;
-        try { localStorage.setItem("cart", JSON.stringify(cartData)); } catch { /* silent */ }
-    };
+    // Reload on account changes using the current guest session. Cart edits
+    // alone should never trigger a reload.
+    const onUserChange = useEffectEvent(() => {
+        void loadCart();
+        if (!user) {
+            setMedicineCart([]);
+            localStorage.removeItem(MEDICINE_CART_KEY);
+        }
+    });
+
+    useEffect(() => {
+        let cancelled = false;
+        queueMicrotask(() => {
+            if (!cancelled) onUserChange();
+        });
+        return () => { cancelled = true; };
+    }, [user]);
 
     const recalculateTotals = (cartData: Cart): Cart => {
         const totalItems    = cartData.items.reduce((s, i) => s + i.quantity, 0);
@@ -137,7 +147,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
     // ── Thyrocare cart operations ───────────────────────────────────────────────
 
-    const addToCart = async (item: any) => {
+    const addToCart = async (item: Product) => {
         if (!user) { openAuth(); return { success: false, message: 'Please login to add items to cart' }; }
 
         setLoading(true);
@@ -178,7 +188,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             }
 
             return { success: true, message: "Item added to cart" };
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as Error;
             return { success: false, message: error.message || "Failed to add item to cart" };
         } finally {
             setLoading(false);
@@ -209,7 +220,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             else saveCartToLocalStorage(finalCart);
 
             return { success: true, message: "Item removed from cart" };
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as Error;
             return { success: false, message: error.message || "Failed to remove item from cart" };
         } finally {
             setLoading(false);
@@ -234,7 +246,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
                 }
             }
             return { success: true, message: "Quantity updated" };
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as Error;
             return { success: false, message: error.message || "Failed to update quantity" };
         } finally {
             setLoading(false);
@@ -248,7 +261,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             if (typeof window !== 'undefined') localStorage.removeItem('cart');
             if (user) await CartApi.clearCart();
             return { success: true, message: "Cart cleared" };
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as Error;
             return { success: false, message: error.message || "Failed to clear cart" };
         } finally {
             setLoading(false);

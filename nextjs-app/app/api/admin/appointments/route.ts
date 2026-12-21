@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
         const startDate = searchParams.get('startDate') || '';
         const endDate   = searchParams.get('endDate')   || '';
 
-        const filter: Record<string, any> = {};
+        const filter: Record<string, unknown> & { appointmentDateTime?: Record<string, Date> } = {};
 
         if (status) filter.status = status;
         if (doctorId) filter.doctorId = doctorId;

@@ -21,7 +21,7 @@ import {
 
 interface AnalyticsChartProps {
     type?: 'line' | 'bar' | 'pie' | 'area';
-    data?: any[];
+    data?: unknown[];
     xKey?: string;
     yKeys?: string[];
     colors?: string[];
@@ -161,7 +161,7 @@ const AnalyticsChart: React.FC<AnalyticsChartProps> = ({
                             ))}
                         </Pie>
                         <Tooltip
-                            formatter={(value: any) => [value, 'Count']}
+                            formatter={(value) => [value, 'Count']}
                             contentStyle={{
                                 backgroundColor: 'rgba(255, 255, 255, 0.95)',
                                 border: 'none',

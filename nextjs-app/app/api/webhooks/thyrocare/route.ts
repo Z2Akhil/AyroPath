@@ -47,7 +47,7 @@ const DISPLAY_LABELS: Record<string, string> = {
 };
 
 // ─── Core processing — runs AFTER 200 is sent ─────────────────────────────
-async function processThyrocareWebhook(body: any): Promise<void> {
+async function processThyrocareWebhook(body: Record<string, string> & { orderData?: Record<string, unknown> & { benMaster?: Record<string, string>[] } }): Promise<void> {
     try {
         await connectDB();
 
@@ -110,10 +110,10 @@ async function processThyrocareWebhook(body: any): Promise<void> {
 
         // If report is ready, extract report URLs from orderData.benMaster
         if (['DONE', 'REPORTED'].includes(normalizedStatus)) {
-            const benMaster: any[] = body.orderData?.benMaster ?? [];
+            const benMaster: Record<string, string>[] = body.orderData?.benMaster ?? [];
             for (const ben of benMaster) {
                 if (ben.url) {
-                    await (order as any).addReport(ben.name, ben.id, ben.url);
+                    await order.addReport(ben.name, ben.id, ben.url);
                 }
             }
         }

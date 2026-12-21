@@ -50,20 +50,20 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({ success: false, error: 'Prescription not found' }, { status: 404 });
     }
 
-    const isStaff = (auth as any).role === 'staff';
-    const actorId    = isStaff ? (auth as any).staff._id : (auth as any).admin._id;
+    const isStaff = auth.role === 'staff';
+    const actorId    = isStaff ? auth.staff._id : auth.admin._id;
     const actorModel = isStaff ? 'Staff' : 'Admin';
 
     if (action === 'mark_done') {
       prescription.status = 'done';
-      (prescription as any).handledBy = actorId;
-      (prescription as any).handledByModel = actorModel;
-      (prescription as any).handledAt = new Date();
+      prescription.handledBy = actorId;
+      prescription.handledByModel = actorModel;
+      prescription.handledAt = new Date();
     } else if (action === 'reopen') {
       prescription.status = 'pending';
-      (prescription as any).handledBy = undefined;
-      (prescription as any).handledByModel = undefined;
-      (prescription as any).handledAt = undefined;
+      prescription.handledBy = undefined;
+      prescription.handledByModel = undefined;
+      prescription.handledAt = undefined;
     } else if (action === 'attach_order') {
       if (orderId && !prescription.createdOrderIds.includes(orderId)) {
         prescription.createdOrderIds.push(orderId);

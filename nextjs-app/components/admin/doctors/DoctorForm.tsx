@@ -1,7 +1,8 @@
 'use client';
 
+import type { RequestError } from '@/types/errors';
+import { useWatch, useForm, FormProvider } from 'react-hook-form';
 import React, { useState, useEffect, useRef } from 'react';
-import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import {
@@ -56,17 +57,16 @@ export default function DoctorForm({ doctorId, initialData, initialPhoto }: Prop
   const [isSaving, setIsSaving]       = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
 
-  const methods = useForm<DoctorFormValues>({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    resolver: zodResolver(doctorSchema) as any,
+  const methods = useForm<import('zod').input<typeof doctorSchema>, unknown, DoctorFormValues>({
+    resolver: zodResolver(doctorSchema),
     defaultValues: { ...DOCTOR_FORM_DEFAULTS, ...initialData },
   });
 
-  const { handleSubmit, getValues, watch, setValue, formState: { errors } } = methods;
+  const { handleSubmit, getValues, control, setValue, formState: { errors } } = methods;
 
   // Auto-generate slug from name (until user manually edits it)
   const slugTouched = useRef(!!initialData?.slug);
-  const name = watch('name');
+  const name = useWatch({ control, name: 'name' });
   useEffect(() => {
     if (slugTouched.current) return;
     if (name) {
@@ -100,7 +100,8 @@ export default function DoctorForm({ doctorId, initialData, initialPhoto }: Prop
       else          await adminDoctorApi.create(payload);
       toast.success('Draft saved successfully!');
       router.push('/admin/doctors');
-    } catch (err: any) {
+    } catch (cause: unknown) {
+      const err = cause as RequestError;
       toast.error(err.response?.data?.message || 'Failed to save draft');
     } finally {
       setIsSaving(false);
@@ -118,7 +119,8 @@ export default function DoctorForm({ doctorId, initialData, initialPhoto }: Prop
         else          await adminDoctorApi.create(payload);
         toast.success(doctorId ? 'Doctor updated & published!' : 'Doctor published!');
         router.push('/admin/doctors');
-      } catch (err: any) {
+      } catch (cause: unknown) {
+        const err = cause as RequestError;
         toast.error(err.response?.data?.message || 'Failed to publish doctor');
       } finally {
         setIsPublishing(false);

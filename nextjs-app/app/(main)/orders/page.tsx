@@ -1,16 +1,12 @@
 'use client';
 
+import { useLoad } from '@/hooks/useLoad';
+import { useHydrated } from '@/hooks/useHydrated';
 import React, { Suspense, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useUser } from '@/providers/UserProvider';
-import {
-    Loader, AlertCircle, PackageIcon as PackageIcon2,
-    ChevronLeft, ChevronRight, ShoppingCart,
-    Package, TrendingUp, Activity, CheckCircle,
-    ArrowLeft, FlaskConical, Pill, Truck, MapPin,
-    Clock, XCircle, RefreshCw,
-} from 'lucide-react';
+import { Loader, AlertCircle, ChevronLeft, ChevronRight, ShoppingCart, Package, TrendingUp, Activity, CheckCircle, ArrowLeft, FlaskConical, Pill, Truck, MapPin, Clock, XCircle, RefreshCw } from 'lucide-react';
 import { fetchUserOrders, type Order } from '@/lib/api/ordersApi';
 import { OrderListItem } from '@/components/orders/OrderListItem';
 import medicineOrderApi from '@/lib/api/medicineOrderApi';
@@ -39,7 +35,7 @@ function MedicineOrderCard({ order }: { order: MedicineOrder }) {
     const itemLabel = order.items.length === 1
         ? firstItem?.name
         : `${firstItem?.name} +${order.items.length - 1} more`;
-    const awb = (order as any).awb;
+    const awb = order.awb;
 
     return (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center gap-4">
@@ -104,8 +100,7 @@ function OrdersContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
 
-    const [mounted, setMounted] = useState(false);
-    useEffect(() => { setMounted(true); }, []);
+    const mounted = useHydrated();
 
     const orderType: OrderType = searchParams.get('type') === 'medicines' ? 'medicines' : 'tests';
 
@@ -149,7 +144,7 @@ function OrdersContent() {
         finally { setMedLoading(false); }
     }, [user, medPage]);
 
-    useEffect(() => { loadMedOrders(); }, [loadMedOrders]);
+    useLoad(loadMedOrders);
 
     // Lab stats
     const activeCount    = labOrders.filter(o => !['DONE','REPORTED','CANCELLED','FAILED','COMPLETED'].includes((o.status||'').toUpperCase())).length;

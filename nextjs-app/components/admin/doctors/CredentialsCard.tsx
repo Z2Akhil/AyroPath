@@ -1,5 +1,6 @@
 'use client';
 
+import type { RequestError } from '@/types/errors';
 import React, { useState } from 'react';
 import { adminDoctorCredentialsApi } from '@/lib/api/adminDoctorCredentialsApi';
 import { useToast } from '@/providers/ToastProvider';
@@ -38,7 +39,8 @@ export default function CredentialsCard({ doctorId, hasLogin: initialHasLogin, l
             setForm({ username: '', password: '', confirmPassword: '' });
             setShowSetForm(false);
             toast.success('Login credentials set');
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as RequestError;
             setError(err?.response?.data?.error || 'Failed to set credentials');
         } finally {
             setSaving(false);
@@ -57,7 +59,8 @@ export default function CredentialsCard({ doctorId, hasLogin: initialHasLogin, l
             setResetForm({ password: '', confirmPassword: '' });
             setShowResetForm(false);
             toast.success('Password reset');
-        } catch (err: any) {
+        } catch (cause: unknown) {
+            const err = cause as RequestError;
             setError(err?.response?.data?.error || 'Failed to reset password');
         } finally {
             setSaving(false);

@@ -64,7 +64,7 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({ onDateChange, loading
         { label: 'Custom Range', getValue: () => ({ start: customDates.startDate, end: customDates.endDate }) }
     ];
 
-    const handleRangeSelect = (range: any) => {
+    const handleRangeSelect = (range: typeof ranges[number]) => {
         setSelectedRange(range.label);
         if (range.label !== 'Custom Range') {
             const { start, end } = range.getValue();

@@ -2,12 +2,11 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import type { AppointmentStats, AdminAppointment } from '@/types/doctor';
+import { useLoad } from '@/hooks/useLoad';
+import React, { useState, useCallback } from 'react';
 import Link from 'next/link';
-import {
-    CalendarDays, Search, RefreshCw, Video, Phone,
-    CheckCircle, Clock, XCircle, AlertCircle, IndianRupee, Users,
-} from 'lucide-react';
+import { CalendarDays, Search, RefreshCw, Video, Phone, CheckCircle, Clock, XCircle, IndianRupee, Users } from 'lucide-react';
 import { useAdminAuth } from '@/providers/AdminAuthProvider';
 import { PERMISSIONS } from '@/lib/constants/permissions';
 import AccessDenied from '@/components/admin/AccessDenied';
@@ -23,7 +22,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.
     refunded:  { label: 'Refunded',  color: 'bg-green-100 text-green-700',    icon: CheckCircle },
 };
 
-function resolveStatus(appt: any): string {
+function resolveStatus(appt: AdminAppointment): string {
     if (['pending', 'confirmed'].includes(appt.status)) {
         const slotEnded = new Date(appt.appointmentDateTime).getTime() + 30 * 60 * 1000 < Date.now();
         if (slotEnded) return 'expired';
@@ -43,9 +42,13 @@ function formatDateTime(dt: string) {
 export default function AppointmentsPage() {
     const { isAdmin, hasPermission } = useAdminAuth();
     if (!isAdmin && !hasPermission(PERMISSIONS.APPOINTMENTS_VIEW)) return <AccessDenied section="Appointments" />;
+    return <DashboardContent />;
+}
 
-    const [appointments, setAppointments] = useState<any[]>([]);
-    const [stats, setStats]               = useState<any>(null);
+function DashboardContent() {
+
+    const [appointments, setAppointments] = useState<AdminAppointment[]>([]);
+    const [stats, setStats]               = useState<AppointmentStats | null>(null);
     const [loading, setLoading]           = useState(true);
     const [statsLoading, setStatsLoading] = useState(true);
     const [search, setSearch]             = useState('');
@@ -85,8 +88,8 @@ export default function AppointmentsPage() {
         }
     }, []);
 
-    useEffect(() => { fetchAppointments(); }, [fetchAppointments]);
-    useEffect(() => { fetchStats(); }, [fetchStats]);
+    useLoad(fetchAppointments);
+    useLoad(fetchStats);
 
     const handleStatusUpdate = async (id: string, newStatus: 'confirmed' | 'completed' | 'cancelled') => {
         setUpdatingId(id);

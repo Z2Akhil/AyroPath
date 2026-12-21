@@ -1,5 +1,7 @@
 export const dynamic = 'force-dynamic';
 
+import type { IPrescription } from '@/lib/models/Prescription';
+import type { MedicineOrderDocument } from '@/lib/models/MedicineOrder';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminOrStaffAuth } from '@/lib/auth';
 import { PERMISSIONS } from '@/lib/constants/permissions';
@@ -59,36 +61,36 @@ export async function POST(req: NextRequest) {
 
     // Target user must exist & be active
     const user = await User.findById(userId).select('_id isActive').lean();
-    if (!user || !(user as any).isActive) {
+    if (!user || !user.isActive) {
       return NextResponse.json({ success: false, error: 'Target user not found or inactive' }, { status: 404 });
     }
 
     // Enrich items from catalog (authoritative pricing + stock)
-    const enrichedItems: any[] = [];
+    const enrichedItems: MedicineOrderDocument['items'] = [];
     for (const item of items) {
       const med = await Medicine.findOne({ slug: item.slug, isPublished: true }).lean();
       if (!med) return NextResponse.json({ success: false, error: `Medicine not found: ${item.slug}` }, { status: 400 });
-      if (!(med as any).inStock) return NextResponse.json({ success: false, error: `${(med as any).name} is out of stock` }, { status: 400 });
+      if (!med.inStock) return NextResponse.json({ success: false, error: `${med.name} is out of stock` }, { status: 400 });
       const qty = Math.max(1, parseInt(item.quantity) || 1);
       enrichedItems.push({
-        medicineId: (med as any)._id,
-        slug: (med as any).slug,
-        name: (med as any).name,
-        type: (med as any).type,
-        mrp: (med as any).mrp,
-        offerPrice: (med as any).offerPrice,
-        discountPercentage: (med as any).discountPercentage ?? 0,
+        medicineId: med._id,
+        slug: med.slug,
+        name: med.name,
+        type: med.type,
+        mrp: med.mrp,
+        offerPrice: med.offerPrice,
+        discountPercentage: med.discountPercentage ?? 0,
         quantity: qty,
-        thumbnail: (med as any).thumbnail ?? null,
-        prescriptionRequired: (med as any).prescriptionRequired ?? false,
-        packSize: (med as any).packSize ?? '',
+        thumbnail: med.thumbnail ?? null,
+        prescriptionRequired: med.prescriptionRequired ?? false,
+        packSize: med.packSize ?? '',
       });
     }
 
     const subtotal      = enrichedItems.reduce((s, i) => s + i.mrp * i.quantity, 0);
     const totalAmount   = enrichedItems.reduce((s, i) => s + i.offerPrice * i.quantity, 0);
     const totalDiscount = subtotal - totalAmount;
-    const siteSettings  = await SiteSettings.findOne().lean() as any;
+    const siteSettings  = await SiteSettings.findOne().lean();
     const courierCharge: number = siteSettings?.medicineCourierCharge ?? 49;
     const deliveryCharge = totalAmount >= FREE_DELIVERY_THRESHOLD ? 0 : courierCharge;
     const grandTotal     = totalAmount + deliveryCharge;
@@ -96,11 +98,11 @@ export async function POST(req: NextRequest) {
 
     // Attach the uploaded prescription files (compliance) if this came from an upload
     let attachedRx: { url: string; publicId: string; uploadedAt: Date }[] = [];
-    let prescription: any = null;
+    let prescription: IPrescription | null = null;
     if (prescriptionId) {
       prescription = await Prescription.findById(prescriptionId);
       if (prescription) {
-        attachedRx = prescription.files.map((f: any) => ({ url: f.url, publicId: f.publicId, uploadedAt: new Date() }));
+        attachedRx = prescription.files.map((f) => ({ url: f.url, publicId: f.publicId, uploadedAt: new Date() }));
       }
     }
 
@@ -111,14 +113,14 @@ export async function POST(req: NextRequest) {
     // COD → confirmed immediately, no TTL. LINK → pending_payment, 48h TTL until paid.
     const LINK_EXPIRY_HOURS = 48;
 
-    const order: any = await MedicineOrder.create({
+    const order = await MedicineOrder.create({
       orderId,
       userId,
       items: enrichedItems,
       shippingAddress,
       status: isCod ? 'confirmed' : 'pending_payment',
       requiresPrescription,
-      prescriptions: attachedRx as any,
+      prescriptions: attachedRx,
       subtotal,
       totalDiscount,
       totalAmount,
@@ -130,12 +132,12 @@ export async function POST(req: NextRequest) {
         method: isCod ? 'cod' : 'online',
         status: isCod ? 'cod_pending' : 'pending',
       },
-      estimatedDelivery: estimatedDelivery as any,
+      estimatedDelivery: estimatedDelivery,
       bookedByAdmin: true,
       prescriptionRef: prescription?._id,
       // On-behalf link orders live 48h (not the normal 30-min); COD never expires.
       expiresAt: isCod ? null : new Date(Date.now() + LINK_EXPIRY_HOURS * 60 * 60 * 1000),
-    } as any);
+    });
 
     // ── Payment link path: generate a Cashfree link (auto-sent via SMS/email by Cashfree) ──
     let paymentLinkUrl: string | undefined;
@@ -169,13 +171,13 @@ export async function POST(req: NextRequest) {
         prescription.createdOrderIds.push(orderId);
       }
       prescription.status = 'done';
-      (prescription as any).handledAt = new Date();
+      prescription.handledAt = new Date();
       await prescription.save();
     }
 
     // COD → confirm email now. Link → confirm email fires on the payment webhook.
     if (isCod) {
-      const saved = order as any;
+      const saved = order;
       getMedicineOrderEmail(saved).then(email => sendMedicineConfirmedEmail(saved, email)).catch(console.error);
     }
 

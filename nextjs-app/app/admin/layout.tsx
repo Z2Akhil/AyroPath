@@ -1,5 +1,6 @@
 'use client';
 
+import { useHydrated } from '@/hooks/useHydrated';
 import React, { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { AdminAuthProvider } from "@/providers/AdminAuthProvider";
@@ -16,7 +17,9 @@ export default function AdminLayout({
     const isLoginPage = pathname === '/admin/login';
 
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+    const hydrated = useHydrated();
+    const [collapsedOverride, setSidebarCollapsed] = useState<boolean>();
+    const sidebarCollapsed = collapsedOverride ?? (hydrated && localStorage.getItem('adminSidebarCollapsed') === 'true');
     const [productOpen, setProductOpen] = useState(false);
     const [bookingsOpen, setBookingsOpen] = useState(
         pathname.startsWith('/admin/orders') || pathname.startsWith('/admin/appointments')
@@ -25,22 +28,12 @@ export default function AdminLayout({
         pathname.startsWith('/admin/analytics') || pathname.startsWith('/admin/medicine-dashboard') || pathname.startsWith('/admin/appointments/dashboard')
     );
 
-    // Load sidebar state from localStorage on component mount
-    useEffect(() => {
-        if (typeof window !== 'undefined') {
-            const savedState = localStorage.getItem('adminSidebarCollapsed');
-            if (savedState !== null) {
-                setSidebarCollapsed(JSON.parse(savedState));
-            }
-        }
-    }, []);
-
     // Save sidebar state to localStorage when it changes
     useEffect(() => {
-        if (typeof window !== 'undefined') {
+        if (hydrated) {
             localStorage.setItem('adminSidebarCollapsed', JSON.stringify(sidebarCollapsed));
         }
-    }, [sidebarCollapsed]);
+    }, [hydrated, sidebarCollapsed]);
 
     if (isLoginPage) {
         return (

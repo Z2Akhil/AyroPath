@@ -18,6 +18,9 @@ export interface UserDocument extends Document {
     lastName: string;
     mobileNumber: string;
     email?: string;
+    role?: string;
+    profilePic?: string;
+    emailVerified?: boolean;
     googleId?: string;
     authProvider: 'local' | 'google';
     address?: string;
@@ -32,7 +35,7 @@ export interface UserDocument extends Document {
     updatedAt: Date;
 }
 
-export interface IUserModel extends Model<UserDocument> { }
+export type IUserModel = Model<UserDocument>;
 
 const addressSchema = new Schema({
     houseNo: { type: String, required: [true, 'House no / building name is required'], trim: true, maxlength: 100 },

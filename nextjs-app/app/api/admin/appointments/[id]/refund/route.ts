@@ -31,10 +31,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ success: false, error: 'No refundable amount (consultation was free)' }, { status: 400 });
 
   // Guard undefined refundStatus (old docs) + already initiated
-  const rs = (appt.payment as any).refundStatus;
+  const rs = appt.payment.refundStatus;
   if (rs && rs !== 'none')
     return NextResponse.json({ success: false, error: 'Refund already initiated' }, { status: 400 });
-  if ((appt.payment as any).refundId)
+  if (appt.payment.refundId)
     return NextResponse.json({ success: false, error: 'Refund already initiated' }, { status: 400 });
 
   const { refundId, status, error } = await initiateRefund(

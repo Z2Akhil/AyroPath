@@ -11,7 +11,7 @@ interface Props {
 }
 
 export default function TagInput({ name, label, placeholder = 'Add tag and press Enter...' }: Props) {
-  const { watch, setValue } = useFormContext<any>();
+  const { watch, setValue } = useFormContext();
   const tags: string[] = watch(name) ?? [];
   const [inputValue, setInputValue] = useState('');
 

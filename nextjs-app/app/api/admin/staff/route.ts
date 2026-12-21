@@ -1,3 +1,4 @@
+import type { StaffDocument } from '@/lib/models/Staff';
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { adminAuth } from '@/lib/auth';
@@ -63,8 +64,8 @@ export async function POST(req: NextRequest) {
         createdBy: authResult.admin._id,
     });
 
-    const result = staff.toObject();
-    delete (result as any).passwordHash;
+    const result: Partial<StaffDocument> = staff.toObject();
+    delete result.passwordHash;
 
     return NextResponse.json({ success: true, staff: result }, { status: 201 });
 }

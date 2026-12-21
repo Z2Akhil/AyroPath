@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
     const result = await uploadBuffer(buffer, {
       folder: FOLDERS.PRESCRIPTIONS,
       resourceType: (file.type === 'application/pdf' ? 'auto' : 'image') as 'auto' | 'image',
-      publicId: `prescription_${(user as any)._id}_${Date.now()}`,
+      publicId: `prescription_${user._id}_${Date.now()}`,
     });
 
     return NextResponse.json({ success: true, url: result.url, publicId: result.publicId });

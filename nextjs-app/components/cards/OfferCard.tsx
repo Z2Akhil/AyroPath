@@ -1,5 +1,7 @@
 "use client";
 
+import type { Product } from '@/types';
+import NextImage from 'next/image';
 import React, { useState } from "react";
 import Link from "next/link";
 import { getProductDisplayPrice, getImageUrl } from "@/lib/productUtils";
@@ -8,7 +10,7 @@ import AddToCartWithValidation from "./AddToCartWithValidation";
 import ImagePreviewModal from "../common/ImagePreviewModal";
 
 interface OfferCardProps {
-  pkg: any;
+  pkg: Product;
 }
 
 const OfferCard: React.FC<OfferCardProps> = ({ pkg }) => {
@@ -20,7 +22,7 @@ const OfferCard: React.FC<OfferCardProps> = ({ pkg }) => {
 
   const preview = childs
     .slice(0, 3)
-    .map((c: any) => c.name)
+    .map((c) => c.name)
     .join(" · ");
   const remaining = testCount - 3;
 
@@ -30,7 +32,7 @@ const OfferCard: React.FC<OfferCardProps> = ({ pkg }) => {
 
         {/* Image */}
         <div className="relative h-40 sm:h-44 shrink-0 overflow-hidden">
-          <img
+          <NextImage unoptimized width={480} height={320}
             src={imgSrc}
             alt={`Image of '${name}' offer details - Special Health Checkup Offer at Ayropath`}
             loading="lazy"

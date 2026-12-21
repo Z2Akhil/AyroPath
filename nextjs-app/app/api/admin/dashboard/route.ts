@@ -82,7 +82,7 @@ export async function GET(req: NextRequest) {
         ]);
 
         // Process orders data
-        const processedOrders = recentOrders.map((order: any) => ({
+        const processedOrders = recentOrders.map((order) => ({
             id: order.orderId,
             customer: order.contactInfo?.email || 'N/A',
             status: order.status,
@@ -93,7 +93,7 @@ export async function GET(req: NextRequest) {
 
         // Process user data
         const [totalUsers, newUsersLast30Days, recentUsers] = userStats;
-        const processedUsers = recentUsers.map((user: any) => ({
+        const processedUsers = recentUsers.map((user) => ({
             name: `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Anonymous',
             email: user.email,
             phone: user.mobileNumber,
@@ -101,7 +101,7 @@ export async function GET(req: NextRequest) {
         }));
 
         // Process notifications
-        const processedNotifications = recentNotifications.map((notification: any) => ({
+        const processedNotifications = recentNotifications.map((notification) => ({
             title: notification.subject,
             type: notification.emailType,
             status: notification.status,
@@ -109,7 +109,7 @@ export async function GET(req: NextRequest) {
         }));
 
         // Process products
-        const processedTests = popularTests.map((test: any) => ({
+        const processedTests = popularTests.map((test: DashboardProduct) => ({
             code: test.code,
             name: test.name,
             mrp: test.mrp,
@@ -117,7 +117,7 @@ export async function GET(req: NextRequest) {
             sellingPrice: test.sellingPrice
         }));
 
-        const processedOffers = popularOffers.map((offer: any) => ({
+        const processedOffers = popularOffers.map((offer: DashboardProduct) => ({
             code: offer.code,
             name: offer.name,
             mrp: offer.mrp,
@@ -231,7 +231,8 @@ export async function GET(req: NextRequest) {
             }
         });
 
-    } catch (error: any) {
+    } catch (cause: unknown) {
+        const error = cause as Error;
         const responseTime = Date.now() - startTime;
         console.error('Dashboard fetch error:', error);
 
@@ -255,3 +256,5 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ success: false, error: 'Failed to fetch dashboard data' }, { status: 500 });
     }
 }
+
+type DashboardProduct = { name: string; code: string; mrp?: number; customDiscount?: number; sellingPrice?: number };

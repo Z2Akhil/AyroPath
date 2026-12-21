@@ -41,7 +41,7 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
                 setExpandedOrderError('');
                 const response = await adminOrderApi.getOrder(orderId);
                 setExpandedOrderData(response.order);
-            } catch (err: any) {
+            } catch (err: unknown) {
                 console.error('Error fetching order details:', err);
                 setExpandedOrderError('Failed to load order details. Please try again.');
                 setExpandedOrderData(null);
@@ -57,7 +57,7 @@ const OrdersTable: React.FC<OrdersTableProps> = ({
             setExpandedOrderError('');
             const response = await adminOrderApi.getOrder(orderId);
             setExpandedOrderData(response.order);
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('Error fetching order details:', err);
             setExpandedOrderError('Failed to load order details. Please try again.');
         } finally {

@@ -1,3 +1,4 @@
+import type { ConsultationAppointmentDocument } from '@/lib/models/ConsultationAppointment';
 import { sendConsultBookedEmail, sendDoctorNewAppointmentEmail } from '@/lib/services/transactionalEmailService';
 import NotificationService from '@/lib/services/notificationService';
 import { confirmationNotifications } from '@/lib/notifications/consultTemplates';
@@ -18,7 +19,7 @@ function shortId(id: { toString(): string }): string {
  *
  * @param appt A full (non-lean) Mongoose ConsultationAppointment document.
  */
-export async function finalizeAppointmentConfirmation(appt: any): Promise<void> {
+export async function finalizeAppointmentConfirmation(appt: ConsultationAppointmentDocument): Promise<void> {
   try {
     // Meet link (video only) — generate + persist if not already set
     let meetLink: string = appt.meetLink || '';
@@ -47,7 +48,7 @@ export async function finalizeAppointmentConfirmation(appt: any): Promise<void> 
         shortId: apptShortId,
         finalAmount: appt.finalAmount,
         meetLink: meetLink || undefined,
-      } as any)
+      })
     );
 
     // 5-minute reminder job (BullMQ)

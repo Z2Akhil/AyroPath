@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     const endDate   = searchParams.get('endDate');
 
     // Never show unpaid ghost orders to admin unless explicitly filtered for
-    const query: any = {
+    const query: Record<string, unknown> & { createdAt?: Record<string, Date> } = {
       status: { $nin: ['pending_payment', 'payment_failed'] },
     };
 
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
 
     const skip = (page - 1) * limit;
 
-    let orders: any;
+    let orders: unknown[];
     let total: number;
 
     if (search) {
@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
         ],
       }).select('_id').lean();
 
-      const userIds = matchingUsers.map((u: any) => u._id);
+      const userIds = matchingUsers.map((u) => u._id);
 
       const searchQuery = {
         ...query,
@@ -84,7 +84,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Stats counts (always across all statuses, ignoring current filters)
-    const [statsData] = await MedicineOrder.aggregate([
+    await MedicineOrder.aggregate([
       {
         $group: {
           _id: '$status',
@@ -99,7 +99,7 @@ export async function GET(req: NextRequest) {
     ]);
 
     const statusCounts: Record<string, number> = {};
-    allStats.forEach((s: any) => { statusCounts[s._id] = s.count; });
+    allStats.forEach((s) => { statusCounts[s._id] = s.count; });
 
     return NextResponse.json({
       success: true,
@@ -114,7 +114,7 @@ export async function GET(req: NextRequest) {
       },
       statusCounts,
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('[Admin] Medicine orders fetch error:', err);
     return NextResponse.json({ success: false, error: 'Failed to fetch orders' }, { status: 500 });
   }

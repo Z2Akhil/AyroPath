@@ -1,3 +1,4 @@
+import type { RequestError } from '@/types/errors';
 import { adminAxios } from './adminAxios';
 
 export const adminProductApi = {
@@ -9,7 +10,8 @@ export const adminProductApi = {
         try {
             const response = await adminAxios.get(`/admin/products?type=${productType}`);
             return response.data;
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             console.error('Error fetching products:', error);
             throw error.response?.data || { success: false, error: 'Failed to fetch products' };
         }
@@ -23,7 +25,8 @@ export const adminProductApi = {
         try {
             const response = await adminAxios.post('/admin/products', { productType });
             return response.data;
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             console.error('Error syncing products:', error);
             throw error.response?.data || { success: false, error: 'Failed to sync products' };
         }
@@ -38,7 +41,8 @@ export const adminProductApi = {
         try {
             const response = await adminAxios.put('/admin/products/pricing', { code, discount });
             return response.data;
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             console.error('Error updating pricing:', error);
             throw error.response?.data || { success: false, error: 'Failed to update pricing' };
         }
@@ -52,7 +56,8 @@ export const adminProductApi = {
         try {
             const response = await adminAxios.put(`/admin/products/${code}/activate`);
             return response.data;
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             console.error('Error activating product:', error);
             throw error.response?.data || { success: false, error: 'Failed to activate product' };
         }
@@ -66,7 +71,8 @@ export const adminProductApi = {
         try {
             const response = await adminAxios.put(`/admin/products/${code}/deactivate`);
             return response.data;
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             console.error('Error deactivating product:', error);
             throw error.response?.data || { success: false, error: 'Failed to deactivate product' };
         }
@@ -85,7 +91,8 @@ export const adminProductApi = {
                 headers: { 'Content-Type': 'multipart/form-data' },
             });
             return response.data;
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             throw error.response?.data || { success: false, error: 'Image upload failed' };
         }
     },
@@ -98,7 +105,8 @@ export const adminProductApi = {
         try {
             const response = await adminAxios.delete(`/admin/products/${code}/image`);
             return response.data;
-        } catch (error: any) {
+        } catch (cause: unknown) {
+            const error = cause as RequestError;
             throw error.response?.data || { success: false, error: 'Image removal failed' };
         }
     },

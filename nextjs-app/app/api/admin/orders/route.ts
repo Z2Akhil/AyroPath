@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
         const endDate = searchParams.get('endDate');
         const search = searchParams.get('search');
 
-        const query: any = {};
+        const query: Record<string, unknown> & { createdAt?: Record<string, Date> } = {};
 
         // Handle categorized status filter
         if (status) {
@@ -122,7 +122,7 @@ export async function GET(req: NextRequest) {
             }
         });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Orders fetch error:', error);
         return NextResponse.json({ success: false, error: 'Failed to fetch orders' }, { status: 500 });
     }

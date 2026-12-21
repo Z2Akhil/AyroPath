@@ -73,7 +73,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
             );
         }
 
-        const updateFields: Record<string, any> = { status };
+        const updateFields: Record<string, unknown> = { status };
         if (status === 'cancelled') updateFields.cancelledAt = new Date();
 
         await ConsultationAppointment.collection.updateOne(
@@ -81,7 +81,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
             { $set: updateFields }
         );
 
-        const updated = await ConsultationAppointment.findById(id).lean() as any;
+        const updated = (await ConsultationAppointment.findById(id).lean())!;
 
         if (status === 'confirmed') sendConsultConfirmedEmail(updated).catch(console.error);
         if (status === 'completed') sendConsultCompletedEmail(updated).catch(console.error);
@@ -91,7 +91,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
             sendDoctorAppointmentCancelledEmail(updated).catch(console.error);
 
             // Auto-refund only if paid online, amount > 0, and no refund already in progress
-            const payment = updated?.payment as any;
+            const payment = updated?.payment;
             if (payment?.status === 'paid' && payment?.cfOrderId && !payment?.refundId && (updated?.finalAmount || 0) > 0) {
                 const { refundId, status: refundStatus } = await initiateRefund(
                     payment.cfOrderId,

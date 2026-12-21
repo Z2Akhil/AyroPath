@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
         const skip = (page - 1) * limit;
 
         // Build query
-        const query: any = { isActive: true }; // Only show active users by default
+        const query: Record<string, unknown> = { isActive: true }; // Only show active users by default
         if (search) {
             query.$or = [
                 { firstName: { $regex: search, $options: 'i' } },
@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
 
         return NextResponse.json({
             success: true,
-            data: users.map((u: any) => ({
+            data: users.map((u) => ({
                 _id: u._id,  // Use _id for consistency with MongoDB and frontend
                 id: u._id,   // Keep id for backward compatibility
                 name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'No Name',
@@ -60,7 +60,7 @@ export async function GET(req: NextRequest) {
             }
         });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Fetch Users for Notification Error:', error);
         return NextResponse.json({ success: false, error: 'Failed to fetch users' }, { status: 500 });
     }

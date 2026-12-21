@@ -1,6 +1,7 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useLoad } from '@/hooks/useLoad';
+import React, { useCallback, createContext, useContext, useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import adminAuthService from '@/lib/api/adminAuthService';
 import { staffAuthService } from '@/lib/api/staffAuthService';
@@ -36,11 +37,8 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const router = useRouter();
     const pathname = usePathname();
 
-    useEffect(() => {
-        checkAuthStatus();
-    }, []);
 
-    const checkAuthStatus = () => {
+    const checkAuthStatus = useCallback(() => {
         try {
             // Admin auth takes priority
             if (adminAuthService.isAuthenticated()) {
@@ -81,7 +79,8 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         } finally {
             setIsLoading(false);
         }
-    };
+    }, []);
+    useLoad(checkAuthStatus);
 
     const login = async (username: string, password: string) => {
         setError(null);
@@ -100,8 +99,9 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 });
                 return { success: true };
             }
-            return { success: false, error: (result as any).error || 'Login failed' };
-        } catch (err: any) {
+            return { success: false, error: result.error || 'Login failed' };
+        } catch (cause: unknown) {
+            const err = cause as Error;
             const msg = err.message || 'Login failed';
             setError(msg);
             return { success: false, error: msg };
@@ -130,7 +130,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     const refreshAuth = () => checkAuthStatus();
 
-    const clearError = () => setError(null);
+    const clearError = useCallback(() => setError(null), []);
 
     // Route guard
     useEffect(() => {

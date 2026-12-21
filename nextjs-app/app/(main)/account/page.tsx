@@ -1,5 +1,6 @@
 'use client';
 
+import { useHydrated } from '@/hooks/useHydrated';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -13,8 +14,7 @@ import {
 export default function AccountPage() {
     const { user, updateProfile, loading: userLoading } = useUser();
     const router = useRouter();
-    const [mounted, setMounted] = useState(false);
-    useEffect(() => { setMounted(true); }, []);
+    const mounted = useHydrated();
 
     const [isEditing, setIsEditing]       = useState(false);
     const [ordersOpen, setOrdersOpen]     = useState(false);
@@ -25,13 +25,15 @@ export default function AccountPage() {
     const [profileSuccess, setProfileSuccess] = useState('');
     const [isSaving, setIsSaving]         = useState(false);
 
-    useEffect(() => {
-        if (user) {
+    const [previousUser, setPreviousUser] = useState<typeof user>(null);
+    if (user !== previousUser) {
+      setPreviousUser(user);
+      if (user) {
             setFirstName(user.firstName || '');
             setLastName(user.lastName || '');
             setEmail(user.email || '');
-        }
-    }, [user]);
+      }
+    }
 
     useEffect(() => {
         if (!userLoading && !user) router.replace('/');

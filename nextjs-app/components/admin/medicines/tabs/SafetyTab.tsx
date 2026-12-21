@@ -39,7 +39,7 @@ function WarningCard({ icon, title, subtitle, placeholder, fieldName, theme }: W
         </div>
       </div>
       <textarea
-        {...register(fieldName as any)}
+        {...register(fieldName)}
         rows={3}
         placeholder={placeholder}
         className={`${textareaClass} ${t.border} ${t.ring}`}

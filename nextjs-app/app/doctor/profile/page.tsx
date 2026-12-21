@@ -1,10 +1,12 @@
 'use client';
 
+import type { Doctor } from '@/types/doctor';
+import NextImage from 'next/image';
 import React, { useEffect, useState } from 'react';
 import { doctorApi } from '@/lib/api/doctorApi';
 
 export default function DoctorProfilePage() {
-    const [profile, setProfile] = useState<any>(null);
+    const [profile, setProfile] = useState<Doctor | null>(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -44,7 +46,7 @@ export default function DoctorProfilePage() {
         <div className="p-6 max-w-3xl mx-auto">
             <div className="flex items-center gap-5 mb-8">
                 {profile.profilePhoto?.url ? (
-                    <img src={profile.profilePhoto.url} alt={profile.name} className="w-20 h-20 rounded-full object-cover border-2 border-teal-200" />
+                    <NextImage unoptimized width={80} height={80} loading="eager" src={profile.profilePhoto.url} alt={profile.name} className="w-20 h-20 rounded-full object-cover border-2 border-teal-200" />
                 ) : (
                     <div className="w-20 h-20 rounded-full bg-teal-100 flex items-center justify-center text-teal-700 text-3xl font-bold">
                         {profile.name?.[0]}

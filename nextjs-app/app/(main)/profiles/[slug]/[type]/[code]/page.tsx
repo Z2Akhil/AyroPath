@@ -1,10 +1,11 @@
+import type { Product } from '@/types';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import connectToDatabase from '@/lib/db/mongoose';
 import Profile from '@/lib/models/Profile';
 import Offer from '@/lib/models/Offer';
 import Test from '@/lib/models/Test';
-import { slugify } from '@/lib/slugify';
+
 import PackageDetailClient from './PackageDetailClient';
 import ProductJsonLd from '@/components/seo/ProductJsonLd';
 import ProfileSEOContent from '@/components/seo/ProfileSEOContent';
@@ -41,7 +42,7 @@ async function getProduct(code: string) {
 }
 
 // Helper to compute display price on the server (same logic as productUtils.ts)
-function getServerDisplayPrice(product: any) {
+function getServerDisplayPrice(product: Product) {
     if (!product) return { displayPrice: 0, originalPrice: 0 };
 
     let thyrocarePrice = 0;
@@ -72,7 +73,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
     const testNames = (product.childs || [])
         .slice(0, 5)
-        .map((c: any) => c.name)
+        .map((c) => c.name)
         .filter(Boolean)
         .join(', ');
 
@@ -95,7 +96,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     }
 
     // ── Intent-specific description: keyword-rich, matches search intent
-    function buildPageDescription(name: string, price: number, count: number, tests: string, pkgType: string): string {
+    function buildPageDescription(name: string, price: number, count: number, tests: string): string {
         const n = name.toLowerCase();
         const testsSnippet = tests ? ` Includes ${tests}.` : '';
         if (n.includes('tax') && n.includes('basic')) return `Book ${name} online at ₹${price}. Claim Section 80D tax deduction. ${count} parameters.${testsSnippet} Free home sample collection. NABL & CAP accredited Thyrocare labs. Reports in 24–48 hrs.`;
@@ -113,7 +114,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     }
 
     const title = buildPageTitle(product.name, displayPrice, product.type);
-    const description = buildPageDescription(product.name, displayPrice, testCount, testNames, product.type);
+    const description = buildPageDescription(product.name, displayPrice, testCount, testNames);
 
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_API_URL || 'https://ayropath.com';
     const canonicalUrl = `${baseUrl}/profiles/${slug}/${type}/${code}`;
@@ -130,7 +131,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ];
 
     // Profile-specific keyword clusters
-    function buildPackageKeywords(n: string, name: string, price: number): string[] {
+    function buildPackageKeywords(n: string, name: string): string[] {
         if (n.includes('executive')) return [
             name, `${name} price`, `${name} cost`, `${name} package`,
             'executive health checkup', 'full body health checkup', 'executive full body checkup',
@@ -230,7 +231,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         return [name, `${name} Thyrocare`, `book ${name} online`];
     }
 
-    const packageKeywords = buildPackageKeywords(nameLower, product.name, displayPrice);
+    const packageKeywords = buildPackageKeywords(nameLower, product.name);
 
     // Demographic keywords derived from package name
     const demographicKeywords: string[] = [];
@@ -256,7 +257,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     // Test group names as additional topical keywords
     const groupKeywords = [
         ...new Set(
-            (product.childs || []).map((c: any) => c.groupName).filter(Boolean)
+            (product.childs || []).map((c) => c.groupName).filter(Boolean)
         ),
     ] as string[];
 

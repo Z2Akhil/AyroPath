@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import NextImage from 'next/image';
+import { useLoad } from '@/hooks/useLoad';
+import { useCallback, useState } from 'react';
 import { X, ShoppingCart, FlaskConical, Package, Tag, Loader2, RefreshCw, Clock, Pill } from 'lucide-react';
 import { CustomerUser } from '@/types/admin';
 import { adminAxios } from '@/lib/api/adminAxios';
@@ -53,7 +55,7 @@ export default function UserCartModal({ user, onClose }: Props) {
     const [loading, setLoading]           = useState(true);
     const [error, setError]               = useState<string | null>(null);
 
-    const fetchCart = async () => {
+    const fetchCart = useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
@@ -70,9 +72,8 @@ export default function UserCartModal({ user, onClose }: Props) {
         } finally {
             setLoading(false);
         }
-    };
-
-    useEffect(() => { fetchCart(); }, [user._id]);
+    }, [user._id]);
+    useLoad(fetchCart);
 
     const formatDate = (d: string) =>
         new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -200,7 +201,7 @@ export default function UserCartModal({ user, onClose }: Props) {
                                         return (
                                             <div key={`${item.slug}-${idx}`} className="flex items-start gap-3 bg-gray-50 rounded-xl p-3 border border-gray-100">
                                                 {item.thumbnail?.url ? (
-                                                    <img
+                                                    <NextImage unoptimized width={36} height={36} loading="eager"
                                                         src={item.thumbnail.url}
                                                         alt={item.name}
                                                         className="w-9 h-9 rounded-lg object-cover shrink-0 bg-white border border-gray-100"

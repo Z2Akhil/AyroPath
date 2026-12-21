@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import { useLoad } from '@/hooks/useLoad';
+import React, { useState, useCallback } from 'react';
 import Link from 'next/link';
 import {
     ShoppingBag, IndianRupee, TrendingUp, AlertTriangle,
@@ -31,8 +32,12 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
 export default function MedicineDashboard() {
     const { isAdmin, hasPermission } = useAdminAuth();
     if (!isAdmin && !hasPermission(PERMISSIONS.MEDICINES_VIEW)) return <AccessDenied section="Medicine Sales Dashboard" />;
+    return <DashboardContent />;
+}
 
-    const [stats, setStats]     = useState<any>(null);
+function DashboardContent() {
+
+    const [stats, setStats]     = useState<DashboardStats | null>(null);
     const [loading, setLoading] = useState(true);
 
     const load = useCallback(async () => {
@@ -47,14 +52,14 @@ export default function MedicineDashboard() {
         }
     }, []);
 
-    useEffect(() => { load(); }, [load]);
+    useLoad(load);
 
     const byStatus     = stats?.byStatus    || {};
     const topMedicines = stats?.topMedicines || [];
     const lowStock     = stats?.lowStock     || [];
     const trend        = stats?.trend        || [];
 
-    const trendData = trend.map((t: any) => ({
+    const trendData = trend.map((t) => ({
         date:    new Date(t.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
         Revenue: t.revenue,
         Orders:  t.orders,
@@ -101,7 +106,7 @@ export default function MedicineDashboard() {
                             <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
                             <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                             <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `₹${(v / 1000).toFixed(0)}k`} />
-                            <Tooltip formatter={(v: any) => [`₹${Number(v).toLocaleString('en-IN')}`, 'Revenue']} />
+                            <Tooltip formatter={(v) => [`₹${Number(v).toLocaleString('en-IN')}`, 'Revenue']} />
                             <Bar dataKey="Revenue" fill="#10b981" radius={[4, 4, 0, 0]} />
                         </BarChart>
                     </ResponsiveContainer>
@@ -155,7 +160,7 @@ export default function MedicineDashboard() {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-50">
-                                    {topMedicines.map((m: any, i: number) => (
+                                    {topMedicines.map((m, i: number) => (
                                         <tr key={m._id}>
                                             <td className="py-2.5 text-gray-400 font-semibold pr-2">{i + 1}</td>
                                             <td className="py-2.5 font-medium text-gray-900 max-w-[140px] truncate">{m.name}</td>
@@ -182,7 +187,7 @@ export default function MedicineDashboard() {
                         </div>
                     ) : (
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                            {lowStock.map((m: any) => (
+                            {lowStock.map((m) => (
                                 <Link
                                     key={m._id}
                                     href={`/admin/medicines/${m._id || m.slug}/edit`}
@@ -201,4 +206,15 @@ export default function MedicineDashboard() {
             )}
         </div>
     );
+}
+
+interface DashboardStats {
+    totalOrders: number;
+    ordersToday: number;
+    monthRevenue: number;
+    avgOrderValue: number;
+    byStatus: Record<string, number>;
+    topMedicines: { _id: string; name: string; unitsSold: number; revenue: number }[];
+    lowStock: import('@/types/medicine').Medicine[];
+    trend: { date: string; revenue: number; orders: number }[];
 }

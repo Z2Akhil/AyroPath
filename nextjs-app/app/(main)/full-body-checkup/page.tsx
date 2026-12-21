@@ -252,7 +252,7 @@ export default async function FullBodyCheckupPage() {
     .limit(6)
     .lean();
 
-  const packages = (topPackages as any[]).map((p) => ({
+  const packages = topPackages.map((p) => ({
     code: p.code,
     name: p.name,
     type: p.type,
@@ -374,7 +374,7 @@ export default async function FullBodyCheckupPage() {
               </p>
               <p>
                 Ayropath partners with{" "}
-                <strong>Thyrocare Technologies</strong> — India's largest
+                <strong>Thyrocare Technologies</strong> — India&apos;s largest
                 automated diagnostic lab — to offer affordable, accurate full
                 body checkup packages with free home sample collection.
               </p>

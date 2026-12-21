@@ -1,5 +1,5 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
-import Admin from './Admin';
+
 
 export interface AdminSessionDocument extends Document {
     adminId: mongoose.Types.ObjectId;
@@ -26,10 +26,10 @@ export interface AdminSessionDocument extends Document {
 }
 
 interface IAdminSessionModel extends Model<AdminSessionDocument> {
-    createFromThyroCare(adminId: mongoose.Types.ObjectId, thyrocareData: any, ipAddress: string, userAgent?: string): Promise<AdminSessionDocument>;
+    createFromThyroCare(adminId: mongoose.Types.ObjectId, thyrocareData: Record<string, unknown>, ipAddress: string, userAgent?: string): Promise<AdminSessionDocument>;
     findActiveByApiKey(apiKey: string): Promise<AdminSessionDocument | null>;
     deactivatePreviousSessions(adminId: mongoose.Types.ObjectId): Promise<number>;
-    createSingleActiveSession(adminId: mongoose.Types.ObjectId, thyrocareData: any, ipAddress: string, userAgent?: string): Promise<AdminSessionDocument>;
+    createSingleActiveSession(adminId: mongoose.Types.ObjectId, thyrocareData: Record<string, unknown>, ipAddress: string, userAgent?: string): Promise<AdminSessionDocument>;
 }
 
 const adminSessionSchema = new Schema<AdminSessionDocument, IAdminSessionModel>(

@@ -7,7 +7,7 @@ export interface MedicineListParams {
   search?: string;
   category?: string;
   type?: string;
-  rxOnly?: boolean | '';
+  rxOnly?: boolean | '' | 'true' | 'false';
   inStock?: boolean;
   hasDiscount?: boolean;
   minPrice?: number;
@@ -22,7 +22,7 @@ export interface MedicineListResponse {
 
 const medicineApi = {
   list: async (params: MedicineListParams = {}): Promise<MedicineListResponse> => {
-    const query: Record<string, any> = {};
+    const query: Record<string, unknown> = {};
     if (params.page)       query.page       = params.page;
     if (params.limit)      query.limit      = params.limit;
     if (params.search)     query.search     = params.search;
