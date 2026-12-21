@@ -22,7 +22,7 @@
     "lucide-react": "^0.563.0",
     "mongoose": "^9.2.1",
     "next": "16.5.3",
-    "nodemailer": "^9.0.1",
+    "nodemailer": "^10.6.10",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-hook-form": "^7.76.0",
@@ -39,7 +39,6 @@
     "@types/bcryptjs": "^2.4.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^20",
-    "@types/nodemailer": "^7.0.9",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/react-slick": "^0.23.13",
@@ -48,5 +47,10 @@
     "tailwindcss": "^4",
     "tsx": "^4.22.3",
     "typescript": "^5"
+  },
+  "overrides": {
+    "bullmq": {
+      "semver": "7.8.6"
+    }
   }
 }
